@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Slop Detector: does your post sound like ChatGPT?</title>
+  <meta name="description" content="Paste your LinkedIn or X post and see which parts sound AI-generated. Free, runs in your browser, nothing is sent anywhere.">
+  <meta property="og:title" content="Does your post sound like ChatGPT?">
+  <meta property="og:description" content="Paste it here and see exactly which parts read as AI. Free, private, runs in your browser.">
+  <meta property="og:image" content="icons/icon128.png">
+  <link rel="icon" href="icons/icon32.png">
+  <style>
+    * { box-sizing: border-box; }
+    :root { --bg: #0b0b10; --card: #16171d; --line: #2a2b33; --text: #f2f2f5; --muted: #9a9aa5; --red: #ff5a4f; --green: #1a9e5a; --amber: #e08a00; }
+    body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text);
+      background: radial-gradient(ellipse at 50% 0%, #1d1f2b 0%, var(--bg) 60%) fixed; min-height: 100vh; }
+    main { max-width: 760px; margin: 0 auto; padding: 48px 20px 40px; }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--muted); font-weight: 600; font-size: 14px; }
+    .brand img { width: 28px; height: 28px; border-radius: 7px; }
+    h1 { font-size: clamp(30px, 6vw, 46px); line-height: 1.1; letter-spacing: -.03em; margin: 18px 0 10px; }
+    h1 em { font-style: normal; color: var(--red); }
+    .lead { color: var(--muted); font-size: 17px; margin: 0 0 26px; line-height: 1.5; }
+
+    .editor { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+    .editor:focus-within { border-color: #4a4b55; }
+    .backdrop, textarea { font: 17px/1.55 -apple-system, "Segoe UI", Roboto, sans-serif; padding: 18px 20px; margin: 0;
+      white-space: pre-wrap; overflow-wrap: break-word; word-wrap: break-word; letter-spacing: normal; }
+    .backdrop { position: absolute; inset: 0; color: transparent; overflow: hidden; pointer-events: none; border-radius: 16px; }
+    textarea { position: relative; display: block; width: 100%; min-height: 260px; resize: none; border: 0; outline: 0;
+      background: transparent; color: var(--text); caret-color: var(--red); overflow: hidden; }
+    textarea::placeholder { color: #6b6b75; }
+    mark { color: transparent; border-radius: 3px; background: rgba(217,48,37,.2);
+      text-decoration: underline wavy #e5534b; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+    mark.strong { background: rgba(217,48,37,.38); text-decoration-color: #ff5a4f; text-decoration-thickness: 2px; }
+    .tools { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    button, .btn { font: inherit; font-size: 14px; font-weight: 600; border-radius: 999px; padding: 9px 16px; cursor: pointer;
+      border: 1px solid var(--line); background: transparent; color: var(--text); text-decoration: none; }
+    button:hover, .btn:hover { border-color: #55565f; }
+    .btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+    .result { margin-top: 26px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+    .head { display: flex; align-items: center; gap: 16px; padding: 18px 20px; }
+    .score { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 800; flex: none;
+      background: #2a2b33; color: #fff; transition: background .25s; }
+    .good { background: var(--green); } .warn { background: var(--amber); } .bad { background: #d93025; }
+    .verdict { font-size: 20px; font-weight: 750; letter-spacing: -.01em; }
+    .sub { color: var(--muted); font-size: 14px; margin-top: 3px; }
+    .group { padding: 14px 20px; border-top: 1px solid var(--line); }
+    .gl { display: flex; justify-content: space-between; font-weight: 700; font-size: 15px; }
+    .why { color: var(--muted); font-size: 14px; margin: 4px 0 8px; line-height: 1.45; }
+    .chip { display: inline-block; font-size: 13px; margin: 0 6px 6px 0; padding: 3px 9px; border-radius: 7px;
+      background: rgba(217,48,37,.16); color: #ff9a92; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .ext { margin-top: 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center; }
+    .ext video { width: 100%; border-radius: 14px; border: 1px solid var(--line); display: block; }
+    .ext h2 { font-size: 24px; letter-spacing: -.02em; margin: 0 0 8px; }
+    .ext p { color: var(--muted); line-height: 1.5; margin: 0 0 16px; font-size: 15px; }
+    .ext ol { color: var(--muted); font-size: 14px; line-height: 1.6; padding-left: 20px; margin: 12px 0 0; }
+    .ext code { background: #22232b; padding: 1px 5px; border-radius: 4px; color: var(--text); }
+    footer { color: #6b6b75; font-size: 13px; margin-top: 40px; line-height: 1.6; }
+    footer a { color: var(--muted); }
+    @media (max-width: 640px) { .ext { grid-template-columns: 1fr; } main { padding-top: 28px; } }
+  </style>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="icons/icon128.png" alt="">AI Slop Detector</div>
+  <h1>Does your post sound like <em>ChatGPT</em>?</h1>
+  <p class="lead">Paste a LinkedIn or X post, a cover letter or an email. The parts that read as AI get underlined, and each one comes with the reason why.</p>
+
+  <div class="editor">
+    <div class="backdrop" id="backdrop" aria-hidden="true"></div>
+    <textarea id="input" spellcheck="false" placeholder="Paste or type your post here…"></textarea>
+  </div>
+  <div class="tools">
+    <button id="example">Try an AI-written example</button>
+    <button id="clear">Clear</button>
+  </div>
+
+  <section class="result" id="result" hidden>
+    <div class="head">
+      <div class="score" id="score">0</div>
+      <div><div class="verdict" id="verdict"></div><div class="sub" id="sub"></div></div>
+    </div>
+    <div id="groups"></div>
+  </section>
+
+  <section class="ext">
+    <video src="demo/ai-slop-detector-demo.mp4" autoplay muted loop playsinline></video>
+    <div>
+      <h2>Get it while you type</h2>
+      <p>The Chrome extension underlines AI tells right inside the LinkedIn and X post box, with a live score.</p>
+      <a class="btn primary" href="https://github.com/hrshita-kshyp/ai-slop-detector/releases/latest">Download the extension</a>
+      <ol>
+        <li>Download <code>ai-slop-detector.zip</code> and unzip it</li>
+        <li>Open <code>chrome://extensions</code> and turn on Developer mode</li>
+        <li>Click <b>Load unpacked</b> and pick the unzipped folder</li>
+      </ol>
+      <p style="margin-top:10px;font-size:13px">Chrome Web Store version is in review.</p>
+    </div>
+  </section>
+
+  <footer>
+    Runs entirely in your browser. Your text is never sent anywhere.<br>
+    It looks for patterns from Wikipedia's <a href="https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing">Signs of AI writing</a> guide. It can't prove who wrote something, it only shows where writing reads like AI.<br>
+    <a href="https://github.com/hrshita-kshyp/ai-slop-detector">Source on GitHub</a>
+  </footer>
+</main>
+
+<script src="detector.js"></script>
+<script>
+  const { analyze, RULE_BY_ID } = window.SlopDetector;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  const EXAMPLE = `I'm thrilled to share that I've embarked on a new journey! 🚀
+
+In today's fast-paced world, AI isn't just a tool — it's a partner. It plays a pivotal role in how we grow, highlighting the power of collaboration.
+
+✅ Leverage data
+✅ Foster innovation
+✅ Unlock your full potential
+
+The result? Teams that move faster than ever.
+
+In conclusion, let's delve into this ever-evolving landscape — together.`;
+
+  function update() {
+    const text = $('input').value;
+    autosize();
+    if (!text.trim()) { $('backdrop').innerHTML = ''; $('result').hidden = true; return; }
+    const r = analyze(text);
+
+    let html = '', pos = 0;
+    for (const m of r.matches) {
+      const strong = RULE_BY_ID[m.rule].weight >= 3;
+      html += esc(text.slice(pos, m.start)) + `<mark class="${strong ? 'strong' : ''}">${esc(text.slice(m.start, m.end))}</mark>`;
+      pos = m.end;
+    }
+    // trailing newline keeps the backdrop height in step with the textarea
+    $('backdrop').innerHTML = html + esc(text.slice(pos)) + '\n';
+    syncScroll();
+
+    $('result').hidden = false;
+    $('score').textContent = r.score;
+    $('score').className = 'score ' + r.verdict.tone;
+    $('verdict').textContent = r.verdict.label;
+    const n = r.matches.length;
+    $('sub').textContent = n ? `${n} AI tell${n === 1 ? '' : 's'} in ${r.wordCount} words` : `${r.wordCount} words, nothing flagged`;
+    $('groups').innerHTML = r.groups.map(({ rule, hits }) => `
+      <div class="group">
+        <div class="gl"><span>${esc(rule.label)}</span><span>${hits.length}</span></div>
+        <div class="why">${esc(rule.why)}</div>
+        ${hits.map((h) => `<span class="chip">${esc(h.text.length > 44 ? h.text.slice(0, 42) + '…' : h.text)}</span>`).join('')}
+      </div>`).join('');
+  }
+
+  // Grow the textarea with its content so it never gets a scrollbar (which would shift line wrapping vs. the backdrop).
+  function autosize() { const t = $('input'); t.style.height = 'auto'; t.style.height = Math.max(260, t.scrollHeight) + 'px'; }
+  function syncScroll() { $('backdrop').scrollTop = $('input').scrollTop; }
+
+  $('input').addEventListener('input', update);
+  $('input').addEventListener('scroll', syncScroll);
+  new ResizeObserver(syncScroll).observe($('input'));
+  $('example').addEventListener('click', () => { $('input').value = EXAMPLE; update(); $('input').focus(); });
+  $('clear').addEventListener('click', () => { $('input').value = ''; update(); $('input').focus(); });
+</script>
+</body>
+</html>

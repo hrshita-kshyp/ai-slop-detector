@@ -1,0 +1,13 @@
+::highlight(slop-strong) {
+  background-color: rgba(217, 48, 37, 0.28);
+  text-decoration: underline wavy #c5221f;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+::highlight(slop-soft) {
+  background-color: rgba(217, 48, 37, 0.13);
+  text-decoration: underline wavy #e5534b;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
