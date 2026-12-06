@@ -346,7 +346,7 @@ In conclusion, let's delve into this ever-evolving landscape — together.`;
           <div class="chips">${hits.slice(0, 10).map((h) => {
             const i = idx.get(h), f = fixes[i];
             return f.replacement !== undefined
-              ? `<button class="chip fix" data-i="${i}" title="Click to fix">${short(h.text)} → <i>${f.kind === 'delete' || !f.replacement.trim() ? 'cut' : short(f.replacement.trim())}</i></button>`
+              ? `<button class="chip fix" data-i="${i}" title="Click to fix">${short(f.what || h.text)} → <i>${f.kind === 'delete' || !f.replacement.trim() ? 'cut' : short(f.replacement.trim())}</i></button>`
               : `<span class="chip man">${short(h.text)}</span>`;
           }).join('')}</div>
           ${[...tips].map((tp) => `<div class="tip">✎ ${esc(tp)}</div>`).join('')}

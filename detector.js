@@ -358,10 +358,51 @@
       case 'chatbot':
         if (s.startsWith('[')) return { tip };
         return del(text, m.start, m.end, /^[!.,]*[ \t]*/);
-      case 'reveal':
-        // "The result? ..." -> "..."; leave the other shapes to the writer.
+      case 'reveal': {
+        // "The result? ..." -> "..."
         if (/^(?:the|and the|my) [a-z ]+\?$/.test(low)) return del(text, m.start, m.end, /^[ \t]*/);
+        // "Q? that's the real X." -> "the real X is Q."
+        const ans = s.match(/^(?:that|this|it)(?:['’]s| is) (the (?:real|true|actual|hidden|secret) .+)$/i);
+        const before = text.slice(0, m.start);
+        const qm = before.match(/\?\s*$/);
+        if (ans && qm) {
+          const qEnd = before.length - qm[0].length;
+          let qStart = Math.max(before.lastIndexOf('\n', qEnd - 1), ...['.', '!', '?'].map((c) => before.lastIndexOf(c, qEnd - 1))) + 1;
+          while (/\s/.test(text[qStart] || '')) qStart++;
+          let q = text.slice(qStart, qEnd);
+          // Only "noun-phrase" questions read right after "is": skip yes/no
+          // questions and inverted ones like "why do most startups fail".
+          const AUX = '(?:do|does|did|is|are|was|were|am|can|could|should|would|will|have|has|had)';
+          const inverted = new RegExp(`^(?:${AUX}|(?:why|how|what|when|where|who|which)\\s+${AUX})\\b`, 'i').test(q);
+          if (q.split(/\s+/).length >= 3 && !inverted) {
+            const first = q[0];
+            if (/^[A-Z][a-z]/.test(q) && !/^I\b/.test(q)) q = first.toLowerCase() + q.slice(1);
+            return { start: qStart, end: m.end, replacement: matchCase(first, ans[1]) + ' is ' + q, kind: 'swap' };
+          }
+        }
         return { tip };
+      }
+      case 'themore': {
+        // "the more A, the more B" -> "as A, B"
+        // Only when a clause follows ("the more I realise"), not an adjective
+        // ("the more natural it feels"), which would need reordering.
+        const next = text.slice(m.end).match(/^\s+(\w+)/);
+        if (/^the more\b/i.test(s) && /,\s*the more$/i.test(s) &&
+            next && /^(?:i|you|we|they|he|she|it|people|everyone|everybody|my|our|your|their|his|her)$/i.test(next[1])) {
+          const rep = s.replace(/^the more\b/i, 'as').replace(/,\s*the more$/i, ',');
+          return { start: m.start, end: m.end + (text[m.end] === ' ' ? 1 : 0), replacement: matchCase(s, rep) + ' ', kind: 'swap' };
+        }
+        return { tip };
+      }
+      case 'triple': {
+        // "A, B, and C" -> "A and C": drop the middle item.
+        const t = s.match(/^([^,]*?),(\s*(?:and\s+)?[^,]*?)(,?)\s*(?:and|or)\s/i);
+        if (t) {
+          const a = m.start + t[1].length;
+          return { start: a, end: a + 1 + t[2].length + t[3].length, replacement: '', kind: 'delete', what: t[2].trim() };
+        }
+        return { tip };
+      }
       case 'parallel': {
         // "X isn't just A, it's B" -> "X is B"
         const neg = low.match(/^(isn't|aren't|wasn't|weren't|is not|are not|was not|were not)\b/);
