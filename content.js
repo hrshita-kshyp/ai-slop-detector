@@ -320,7 +320,7 @@
   let fixing = false;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  function replaceInEditor(start, end, replacement) {
+  async function replaceInEditor(start, end, replacement) {
     const ed = activeEditor;
     if (!ed || !ed.isConnected) return false;
     if (ed.tagName === 'TEXTAREA') {
@@ -330,7 +330,16 @@
       if (!ok) { ed.setRangeText(replacement, start, end, 'end'); ed.dispatchEvent(new Event('input', { bubbles: true })); }
       return true;
     }
-    const { segs } = readEditor(ed);
+    const { text, segs } = readEditor(ed);
+    // X's editor (Draft.js) ignores execCommand edits in its own model: the
+    // page and the model drift apart and text shows up twice. It does handle
+    // paste fully itself, so hand it the replacement as a paste. A paste
+    // can't be empty, so a cut keeps one neighbouring character.
+    const draft = ed.classList.contains('public-DraftEditor-content') || !!ed.closest('.DraftEditor-root');
+    if (draft && !replacement) {
+      if (start > 0 && text[start - 1] !== '\n') replacement = text[--start];
+      else if (end < text.length && text[end] !== '\n') replacement = text[end++];
+    }
     const a = locate(segs, start, false), b = locate(segs, end, true);
     if (!a || !b) return false;
     const range = document.createRange();
@@ -340,16 +349,28 @@
     const sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(range);
+    // X's editor (Draft.js) keeps its own copy of the selection and only
+    // updates it on the async 'selectionchange' event. Edit before that and it
+    // applies the edit to the old selection, so its model and the page drift
+    // apart (text shows up twice). Give it a moment to catch up first.
+    await wait(40);
+    if (!ed.isConnected) return false;
+    if (draft && replacement) {
+      const dt = new DataTransfer();
+      dt.setData('text/plain', replacement);
+      ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+      return true;
+    }
     return replacement ? document.execCommand('insertText', false, replacement) : document.execCommand('delete');
   }
 
-  function applyOne(i) {
+  async function applyOne(i) {
     // Only apply if the draft hasn't changed since these offsets were computed.
-    if (!activeEditor || readEditor(activeEditor).text !== lastText) { schedule(0); return; }
+    if (fixing || !activeEditor || readEditor(activeEditor).text !== lastText) { schedule(0); return; }
     const f = lastFixes[i];
     if (!f || f.replacement === undefined) return;
-    replaceInEditor(f.start, f.end, f.replacement);
-    schedule(30);
+    fixing = true;
+    try { await replaceInEditor(f.start, f.end, f.replacement); } finally { fixing = false; schedule(30); }
   }
 
   // One fix at a time from the end of the post, re-reading the editor after
@@ -366,7 +387,7 @@
         const fixes = analyze(text, { force }).matches.map((m) => suggestFix(text, m)).filter((f) => f.replacement !== undefined);
         if (!fixes.length) break;
         const f = fixes.reduce((x, y) => (y.start > x.start ? y : x));
-        if (!replaceInEditor(f.start, f.end, f.replacement)) break;
+        if (!(await replaceInEditor(f.start, f.end, f.replacement))) break;
         if (readEditor(activeEditor).text === text) break; // the editor refused the edit
         await wait(70); // short pause so you can see each fix land
       }
