@@ -13,7 +13,9 @@
   let lastFixes = [];
   let lastRanges = [];
   let timer = null;
-  let dismissedFor = null;
+  // × hides the panel for the current draft only: it comes back when the post
+  // is cleared (new post) or a tell shows up that wasn't there when you hid it.
+  let dismissed = null; // { editor, tells }
 
   // ---------- Highlights ----------
   const hlStrong = supportsHighlights ? new Highlight() : null;
@@ -89,7 +91,7 @@
     if (!enabled) { hidePanel(); return; }
 
     const { text, segs } = readEditor(activeEditor);
-    if (!text.trim()) { hidePanel(); return; }
+    if (!text.trim()) { lastResult = null; lastText = ''; dismissed = null; hidePanel(); return; }
 
     const result = analyze(text);
     lastResult = result;
@@ -191,7 +193,7 @@
       positionPanel();
     });
     shadow.querySelector('.x').addEventListener('click', () => {
-      dismissedFor = activeEditor;
+      dismissed = { editor: activeEditor, tells: lastResult ? lastResult.matches.length : 0 };
       hidePanel();
     });
     shadow.querySelector('.list').addEventListener('click', (e) => {
@@ -250,7 +252,14 @@
   addEventListener('resize', queuePosition, { passive: true });
 
   function renderPanel(r) {
-    if (dismissedFor && dismissedFor === activeEditor) return;
+    if (dismissed && dismissed.editor === activeEditor) {
+      if (r.matches.length <= dismissed.tells) {
+        dismissed.tells = r.matches.length; // fixing one and adding one back still counts as new
+        hidePanel();
+        return;
+      }
+      dismissed = null;
+    }
     ensurePanel();
     host.style.display = '';
     raise();
@@ -368,24 +377,38 @@
   }
 
   // ---------- Events ----------
+  // X's Draft.js (and LinkedIn in some cases) handles Backspace, cut and
+  // select-all + delete itself and fires no 'input' event, so also watch the
+  // editor's DOM. Our highlights never touch that DOM, so this can't loop.
+  const observer = new MutationObserver(() => schedule(200));
+
+  function setActive(ed) {
+    if (ed === activeEditor) return;
+    observer.disconnect();
+    activeEditor = ed;
+    dismissed = null;
+    lastResult = null;
+    lastText = '';
+    if (ed) observer.observe(ed, { childList: true, subtree: true, characterData: true });
+  }
+
   function onActivity(e) {
     const ed = editorFrom(e.target);
     if (!ed) return;
-    if (ed !== activeEditor) {
-      activeEditor = ed;
-      dismissedFor = null;
-    }
-    schedule(e.type === 'input' ? 200 : 0);
+    setActive(ed);
+    schedule(e.type === 'input' || e.type === 'keyup' ? 200 : 0);
   }
 
   document.addEventListener('input', onActivity, true);
   document.addEventListener('focusin', onActivity, true);
-  document.addEventListener('paste', (e) => onActivity(e), true);
+  document.addEventListener('keyup', onActivity, true);
+  document.addEventListener('paste', onActivity, true);
+  document.addEventListener('cut', onActivity, true);
 
   // Editors get torn down when a post is published or a modal closes.
   setInterval(() => {
     if (activeEditor && !activeEditor.isConnected) {
-      activeEditor = null;
+      setActive(null);
       clearHighlights();
       hidePanel();
     }
@@ -398,7 +421,7 @@
   chrome.storage.onChanged.addListener((changes) => {
     if (changes.aiSlopEnabled) {
       enabled = changes.aiSlopEnabled.newValue;
-      dismissedFor = null;
+      dismissed = null;
       schedule(0);
     }
   });
