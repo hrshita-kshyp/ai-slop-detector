@@ -8,7 +8,7 @@ Everything runs locally. There are no network requests and no analytics, and the
 
 **Try it in your browser (no install, works on phone):** https://slop.ranuvo.tech
 
-The Chrome extension is coming soon to the Chrome Web Store.
+**Install the Chrome extension:** https://chromewebstore.google.com/detail/cmamdmeceljfpbbhieblccfgccchnpog
 
 ## Develop locally
 
