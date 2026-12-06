@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy · AI Slop Detector</title>
+  <meta name="description" content="Privacy policy for the AI Slop Detector Chrome extension and website.">
+  <link rel="icon" href="icons/icon48.png">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg: #0d0c0c; --line: #2a2626; --text: #ecebe8; --muted: #8b8680; --sand: #d8c9a9; --red: #f0443a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 15px; line-height: 1.7; }
+    main { max-width: 760px; margin: 0 auto; padding: 56px 24px 80px; }
+    a { color: var(--sand); }
+    .back { font-size: 13px; color: var(--muted); text-decoration: none; }
+    .back:hover { color: var(--text); }
+    .eyebrow { color: var(--red); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; margin: 36px 0 12px; }
+    h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 12px; }
+    .date { color: var(--muted); font-size: 13px; margin: 0 0 36px; }
+    h2 { font-size: 18px; margin: 40px 0 10px; padding-top: 24px; border-top: 1px solid var(--line); }
+    p, li { color: #cfcbc5; }
+    ul { padding-left: 20px; }
+    .tldr { border: 1px solid rgba(240,68,58,.5); background: rgba(240,68,58,.08); padding: 16px 20px; }
+    .tldr b { color: var(--red); }
+  </style>
+</head>
+<body>
+<main>
+  <a class="back" href="/">← slop.ranuvo.tech</a>
+  <p class="eyebrow">> Privacy policy</p>
+  <h1>AI Slop Detector</h1>
+  <p class="date">Last updated: December 6, 2026</p>
+
+  <p class="tldr"><b>Short version:</b> the extension does not collect, store, send or sell anything you write. Every check runs on your own device.</p>
+
+  <h2>The Chrome extension</h2>
+  <ul>
+    <li>The extension reads the text of the post you are writing on linkedin.com, x.com or twitter.com, only so it can highlight AI-sounding phrases and offer fixes. This happens entirely inside your browser tab.</li>
+    <li>It makes no network requests. Your text is never sent to us or to anyone else, and no AI service is called.</li>
+    <li>The <code>storage</code> permission is used for one thing: remembering whether you turned the extension on or off.</li>
+    <li>Text you paste into the extension popup is checked in the popup and discarded when it closes.</li>
+    <li>No analytics, no tracking, no cookies, no accounts, no ads.</li>
+  </ul>
+
+  <h2>The website (slop.ranuvo.tech)</h2>
+  <ul>
+    <li>The checker on the website also runs entirely in your browser. What you type or paste is not sent to a server.</li>
+    <li>The site loads fonts from Google Fonts, so Google receives your IP address and browser details when the page loads.</li>
+    <li>The site is hosted on Vercel, which may keep standard server logs (such as IP address and request time) for security and reliability.</li>
+    <li>We do not use analytics or tracking cookies.</li>
+  </ul>
+
+  <h2>Sharing and selling data</h2>
+  <p>We do not collect your data, so we have nothing to sell or share. We do not use or transfer user data for any purpose unrelated to the extension's single purpose, and never to determine creditworthiness or for lending.</p>
+
+  <h2>Changes</h2>
+  <p>If this ever changes, this page will be updated before the change ships, and the date above will change.</p>
+
+  <h2>Contact</h2>
+  <p>Questions? Open an issue at <a href="https://github.com/hrshita-kshyp/ai-slop-detector/issues">github.com/hrshita-kshyp/ai-slop-detector</a> or reach out on X at <a href="https://x.com/hrshita_kshyp">@hrshita_kshyp</a>.</p>
+</main>
+</body>
+</html>

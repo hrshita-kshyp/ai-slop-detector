@@ -27,6 +27,9 @@
     .group { margin-top: 10px; }
     .gl { font-weight: 650; }
     .why { color: #6e6e73; font-size: 12px; margin-top: 2px; }
+    .fixall { display: none; width: 100%; margin: 0 0 10px; padding: 9px; border: 0; border-radius: 9px; background: #d93025; color: #fff;
+      font: inherit; font-weight: 650; cursor: pointer; }
+    .fixall:hover { background: #c5221f; }
     footer { margin-top: 14px; color: #8e8e93; font-size: 11px; }
   </style>
 </head>
@@ -42,6 +45,7 @@
       <div class="score" id="score">0</div>
       <div><div class="verdict" id="verdict"></div><div class="sub" id="sub"></div></div>
     </div>
+    <button class="fixall" id="fixall">Fix all</button>
     <div class="preview" id="preview"></div>
     <div id="groups"></div>
   </div>

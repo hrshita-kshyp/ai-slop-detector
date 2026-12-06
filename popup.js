@@ -1,4 +1,4 @@
-const { analyze } = window.SlopDetector;
+const { analyze, suggestFix, fixAll } = window.SlopDetector;
 const $ = (id) => document.getElementById(id);
 
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -40,7 +40,21 @@ function check() {
   }
   $('preview').innerHTML = html + esc(text.slice(pos));
 
+  const nFix = r.matches.filter((m) => suggestFix(text, m).replacement !== undefined).length;
+  $('fixall').style.display = nFix ? 'block' : 'none';
+  $('fixall').textContent = `Fix all (${nFix})`;
+
   $('groups').innerHTML = r.groups.map(({ rule, hits }) =>
     `<div class="group"><div class="gl">${esc(rule.label)} · ${hits.length}</div><div class="why">${esc(rule.why)}</div></div>`
   ).join('');
 }
+
+// One-click fix: plain word swaps and cuts, no AI. Selecting + insertText keeps Ctrl+Z working.
+$('fixall').addEventListener('click', () => {
+  const ta = $('input');
+  const fixed = fixAll(ta.value);
+  ta.focus();
+  ta.select();
+  if (!document.execCommand('insertText', false, fixed)) ta.value = fixed;
+  check();
+});
