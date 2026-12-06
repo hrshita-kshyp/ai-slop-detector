@@ -95,7 +95,7 @@
     mark.strong { background: rgba(240,68,58,.32); border-bottom-color: var(--red); }
 
     .res { padding: 22px 22px 26px; min-width: 0; }
-    .score-row { display: flex; align-items: baseline; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+    .score-row { display: flex; align-items: baseline; gap: 12px; }
     .score { font-size: 56px; line-height: 1; font-weight: 800; letter-spacing: -.04em; color: #4a4444; transition: color .2s; }
     .score small { font-size: 16px; color: var(--muted); font-weight: 500; letter-spacing: 0; }
     .verdict { font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin-top: 8px; }
@@ -107,6 +107,16 @@
     .grp p { margin: 5px 0 8px; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { font-size: 11.5px; background: var(--red-dim); color: #ff8f87; padding: 2px 7px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chip.fix { cursor: pointer; border: 1px solid rgba(240,68,58,.35); font-family: var(--mono); }
+    .chip.fix:hover { background: rgba(240,68,58,.3); color: #fff; }
+    .chip.fix i { font-style: normal; color: var(--green); }
+    .chip.man { background: #221e1e; color: #bdb8b1; }
+    .tip { font-size: 12px; color: var(--sand); margin-top: 8px; line-height: 1.5; }
+    .fixall { display: none; margin-top: 16px; width: 100%; justify-content: center; }
+    .fixall.on { display: flex; }
+    .undo { font-size: 11px; color: var(--muted); text-align: center; margin-top: 7px; display: none; }
+    .fixall.on + .undo { display: block; }
+    #groups { margin-top: 18px; border-top: 1px solid var(--line); }
     .hint { color: var(--muted); font-size: 13px; padding-top: 16px; }
     .hint .hand { font-family: var(--hand); font-size: 24px; color: var(--sand); display: block; line-height: 1.1; margin-bottom: 6px; }
 
@@ -119,6 +129,16 @@
     .tell s { text-decoration-color: var(--red); text-decoration-thickness: 2px; color: #bdb8b1; }
     .tell .fix { display: block; color: var(--green); }
     .tell .fix::before { content: "→ "; }
+
+    /* why */
+    .whys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border-top: 1px solid var(--line); }
+    .whys .why { padding: 24px 22px 6px 0; }
+    .whys .why + .why { padding-left: 22px; border-left: 1px solid var(--line); }
+    .whys .no { color: var(--red); font-size: 12px; letter-spacing: .1em; }
+    .whys h3 { font-size: 16px; margin: 10px 0 8px; }
+    .whys p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.65; }
+    @media (max-width: 900px) { .whys { grid-template-columns: 1fr 1fr; } .whys .why:nth-child(3) { padding-left: 0; border-left: 0; } }
+    @media (max-width: 560px) { .whys { grid-template-columns: 1fr; } .whys .why + .why { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); } }
 
     /* closing */
     .closing { display: flex; justify-content: space-between; align-items: center; gap: 30px; flex-wrap: wrap; }
@@ -166,7 +186,7 @@
     <div>
       <p class="eyebrow">&gt; Free &middot; no signup &middot; open source</p>
       <h1>Find the<br><span class="red">AI slop</span> in<br>your <span class="sand">posts.</span></h1>
-      <p class="lede">Paste a post. Every line that sounds like ChatGPT gets marked, with the reason why. Fix it in your own voice before you hit post.</p>
+      <p class="lede">Paste a post. Every line that sounds like ChatGPT gets marked, with the reason why and a one-click fix. The fixes don't use AI, so it still sounds like you.</p>
       <div class="ctas">
         <a class="btn red lg" href="#check">Check my post &darr;</a>
         <a class="btn lg" href="https://github.com/hrshita-kshyp/ai-slop-detector" target="_blank" rel="noopener">View source</a>
@@ -192,7 +212,7 @@
   <section id="check">
     <div class="wrap">
       <p class="eyebrow">&gt; Try it</p>
-      <h2>Paste your post. <span class="red">Get it marked up.</span></h2>
+      <h2>Paste your post. <span class="red">Fix it in one click.</span></h2>
       <p class="sub">Runs entirely in this tab. Your text never leaves your browser, so paste the draft you're actually nervous about.</p>
 
       <div class="checker">
@@ -208,8 +228,23 @@
         </div>
         <div class="res" id="res" aria-live="polite">
           <div class="score-row"><div><div class="score" id="score">--<small>/100</small></div><div class="verdict" id="verdict">Slop score</div></div></div>
+          <button class="btn red fixall" id="fixall">Fix all</button><div class="undo">No AI rewrite. Plain word swaps. Ctrl+Z to undo.</div>
           <div id="groups"><div class="hint"><span class="hand">nothing here yet</span>Start typing or load the example. Each flag shows up here with the reason it reads like AI.</div></div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="why">
+    <div class="wrap">
+      <p class="eyebrow">&gt; Why not just Grammarly?</p>
+      <h2>Grammar checkers fix mistakes.<br><span class="red">ChatGPT doesn't make mistakes.</span></h2>
+      <p class="sub">An AI-written post is usually perfectly correct. That's the problem. It reads like nobody wrote it.</p>
+      <div class="whys">
+        <div class="why"><span class="no">01</span><h3>Built for one job</h3><p>It only looks for the patterns that make writing read as AI. Nothing about commas or tone scores.</p></div>
+        <div class="why"><span class="no">02</span><h3>Fixes without AI</h3><p>Every fix is a plain word swap or a cut. No model rewrites your post, so it doesn't come back sounding like a different chatbot.</p></div>
+        <div class="why"><span class="no">03</span><h3>Tells you why</h3><p>Each flag explains the pattern, so after a week you stop writing "not just X, it's Y" in the first place.</p></div>
+        <div class="why"><span class="no">04</span><h3>Free and private</h3><p>No account, no subscription. Your drafts never leave the browser, not even to us.</p></div>
       </div>
     </div>
   </section>
@@ -254,7 +289,7 @@
 
 <script src="detector.js"></script>
 <script>
-  const { analyze, RULE_BY_ID } = window.SlopDetector;
+  const { analyze, RULE_BY_ID, suggestFix, fixAll } = window.SlopDetector;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -278,7 +313,7 @@ In conclusion, let's delve into this ever-evolving landscape — together.`;
     const text = $('input').value;
     autosize();
     if (!text.trim()) {
-      $('backdrop').innerHTML = ''; $('groups').innerHTML = EMPTY; $('res').className = 'res';
+      $('backdrop').innerHTML = ''; $('groups').innerHTML = EMPTY; $('res').className = 'res'; $('fixall').classList.remove('on');
       $('score').innerHTML = '--<small>/100</small>'; $('verdict').textContent = 'Slop score'; $('wc').textContent = 'draft.txt';
       return;
     }
@@ -295,15 +330,49 @@ In conclusion, let's delve into this ever-evolving landscape — together.`;
     $('res').className = 'res ' + r.verdict.tone;
     $('score').innerHTML = `${r.score}<small>/100</small>`;
     $('verdict').textContent = r.verdict.label;
+    fixes = r.matches.map((m) => suggestFix(text, m));
+    const nFix = fixes.filter((f) => f.replacement !== undefined).length;
+    $('fixall').classList.toggle('on', nFix > 0);
+    $('fixall').textContent = `Fix all (${nFix})`;
+    const short = (s) => esc(s.length > 26 ? s.slice(0, 24) + '…' : s);
+    const idx = new Map(r.matches.map((m, i) => [m, i]));
     $('groups').innerHTML = r.matches.length
-      ? r.groups.map(({ rule, hits }) => `
+      ? r.groups.map(({ rule, hits }) => {
+        const tips = new Set(hits.map((h) => fixes[idx.get(h)].tip).filter(Boolean));
+        return `
         <div class="grp">
           <div class="grp-h"><span>${esc(rule.label)}</span><span>×${hits.length}</span></div>
           <p>${esc(rule.why)}</p>
-          <div class="chips">${hits.slice(0, 8).map((h) => `<span class="chip">${esc(h.text.length > 30 ? h.text.slice(0, 28) + '…' : h.text)}</span>`).join('')}</div>
-        </div>`).join('')
+          <div class="chips">${hits.slice(0, 10).map((h) => {
+            const i = idx.get(h), f = fixes[i];
+            return f.replacement !== undefined
+              ? `<button class="chip fix" data-i="${i}" title="Click to fix">${short(h.text)} → <i>${f.replacement.trim() ? short(f.replacement.trim()) : 'cut'}</i></button>`
+              : `<span class="chip man">${short(h.text)}</span>`;
+          }).join('')}</div>
+          ${[...tips].map((tp) => `<div class="tip">✎ ${esc(tp)}</div>`).join('')}
+        </div>`; }).join('')
       : '<div class="hint"><span class="hand" style="color:var(--green)">sounds like you.</span>Nothing to flag. Post it.</div>';
   }
+
+  let fixes = [];
+
+  // Replace a span through execCommand so Ctrl+Z works; fall back to setRangeText.
+  function replaceRange(start, end, text) {
+    const ta = $('input');
+    ta.focus();
+    ta.setSelectionRange(start, end);
+    const ok = text ? document.execCommand('insertText', false, text) : document.execCommand('delete');
+    if (!ok) ta.setRangeText(text, start, end, 'end');
+    update();
+  }
+
+  $('groups').addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip.fix');
+    if (!chip) return;
+    const f = fixes[+chip.dataset.i];
+    if (f && f.replacement !== undefined) replaceRange(f.start, f.end, f.replacement);
+  });
+  $('fixall').addEventListener('click', () => replaceRange(0, $('input').value.length, fixAll($('input').value)));
 
   let t;
   $('input').addEventListener('input', () => { clearTimeout(t); t = setTimeout(update, 50); });

@@ -3,12 +3,14 @@
 // using the CSS Custom Highlight API so the site's editor DOM is never modified.
 
 (() => {
-  const { analyze, RULE_BY_ID } = window.SlopDetector;
+  const { analyze, RULE_BY_ID, suggestFix } = window.SlopDetector;
   const supportsHighlights = !!(window.CSS && CSS.highlights && window.Highlight);
 
   let enabled = true;
   let activeEditor = null;
   let lastResult = null;
+  let lastText = '';
+  let lastFixes = [];
   let lastRanges = [];
   let timer = null;
   let dismissedFor = null;
@@ -91,6 +93,8 @@
 
     const result = analyze(text);
     lastResult = result;
+    lastText = text;
+    lastFixes = result.matches.map((m) => suggestFix(text, m));
 
     if (segs && segs.length && supportsHighlights) {
       for (const m of result.matches) {
@@ -152,6 +156,16 @@
           overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .chip.soft { background: #fdf0ef; color: #b3261e; }
         .chip:hover { filter: brightness(.95); }
+        .chip.fix { border: 1px solid rgba(217,48,37,.35); }
+        .chip.fix i { font-style: normal; color: #1a7f46; font-weight: 600; }
+        .chip.man { background: #f2f2f4; color: #555; }
+        .tip { font-size: 11.5px; color: #6e5a2b; margin-top: 4px; }
+        .fixbar { display: none; padding: 0 14px 12px; }
+        .fixbar.on { display: block; }
+        .fixall { width: 100%; border: 0; border-radius: 8px; background: #d93025; color: #fff; font-weight: 650; font-size: 13px;
+          padding: 8px; cursor: pointer; }
+        .fixall:hover { background: #c5221f; }
+        .fixall:disabled { opacity: .6; cursor: default; }
         .foot { font-size: 11px; color: #8e8e93; padding: 8px 14px; }
       </style>
       <div class="card">
@@ -160,6 +174,7 @@
           <div class="meta"><div class="verdict"></div><div class="sub"></div></div>
           <button class="x" title="Hide for this post">×</button>
         </div>
+        <div class="fixbar"><button class="fixall">Fix all</button></div>
         <div class="list"></div>
       </div>`;
     // Keep focus (and the caret) inside the editor while using the panel.
@@ -174,8 +189,11 @@
     });
     shadow.querySelector('.list').addEventListener('click', (e) => {
       const chip = e.target.closest('.chip');
-      if (chip) jumpTo(+chip.dataset.i);
+      if (!chip) return;
+      const i = +chip.dataset.i;
+      if (chip.classList.contains('fix')) applyOne(i); else jumpTo(i);
     });
+    shadow.querySelector('.fixall').addEventListener('click', fixAllInEditor);
     document.documentElement.appendChild(host);
   }
 
@@ -197,12 +215,26 @@
       : `${r.wordCount} words · nothing flagged`;
 
     const idx = new Map(r.matches.map((m, i) => [m, i]));
-    shadow.querySelector('.list').innerHTML = r.groups.map(({ rule, hits }) => `
+    const nFix = lastFixes.filter((f) => f.replacement !== undefined).length;
+    shadow.querySelector('.fixbar').classList.toggle('on', nFix > 0);
+    const btn = shadow.querySelector('.fixall');
+    if (!fixing) { btn.disabled = false; btn.textContent = `Fix all (${nFix})`; }
+    const short = (s) => esc(s.length > 28 ? s.slice(0, 26) + '…' : s);
+    shadow.querySelector('.list').innerHTML = r.groups.map(({ rule, hits }) => {
+      const tips = new Set(hits.map((h) => lastFixes[idx.get(h)].tip).filter(Boolean));
+      return `
       <div class="group">
         <div class="gl"><span>${esc(rule.label)}</span><span>${hits.length}</span></div>
         <div class="why">${esc(rule.why)}</div>
-        ${hits.map((h) => `<button class="chip ${rule.weight >= 3 ? '' : 'soft'}" data-i="${idx.get(h)}">${esc(h.text.length > 40 ? h.text.slice(0, 38) + '…' : h.text)}</button>`).join('')}
-      </div>`).join('') + '<div class="foot">Runs 100% on your device. Nothing is sent anywhere.</div>';
+        ${hits.map((h) => {
+          const i = idx.get(h), f = lastFixes[i];
+          return f.replacement !== undefined
+            ? `<button class="chip fix ${rule.weight >= 3 ? '' : 'soft'}" data-i="${i}" title="Click to fix">${short(h.text)} → <i>${f.replacement.trim() ? short(f.replacement.trim()) : 'cut'}</i></button>`
+            : `<button class="chip man" data-i="${i}" title="Show in post">${short(h.text)}</button>`;
+        }).join('')}
+        ${[...tips].map((t) => `<div class="tip">✎ ${esc(t)}</div>`).join('')}
+      </div>`;
+    }).join('') + '<div class="foot">No AI rewriting, just plain word swaps. Ctrl+Z undoes a fix. Runs 100% on your device.</div>';
   }
 
   function hidePanel() {
@@ -218,6 +250,68 @@
     const rect = range.getBoundingClientRect();
     if (rect.top < 0 || rect.bottom > innerHeight) {
       range.startContainer.parentElement?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }
+
+  // ---------- Fixing ----------
+  // Edits go through execCommand('insertText'), the same path as typing, so
+  // LinkedIn's and X's editors keep their own state in sync and Ctrl+Z works.
+  let fixing = false;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  function replaceInEditor(start, end, replacement) {
+    const ed = activeEditor;
+    if (!ed || !ed.isConnected) return false;
+    if (ed.tagName === 'TEXTAREA') {
+      ed.focus();
+      ed.setSelectionRange(start, end);
+      const ok = replacement ? document.execCommand('insertText', false, replacement) : document.execCommand('delete');
+      if (!ok) { ed.setRangeText(replacement, start, end, 'end'); ed.dispatchEvent(new Event('input', { bubbles: true })); }
+      return true;
+    }
+    const { segs } = readEditor(ed);
+    const a = locate(segs, start, false), b = locate(segs, end, true);
+    if (!a || !b) return false;
+    const range = document.createRange();
+    range.setStart(a.node, a.offset);
+    range.setEnd(b.node, b.offset);
+    ed.focus();
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    return replacement ? document.execCommand('insertText', false, replacement) : document.execCommand('delete');
+  }
+
+  function applyOne(i) {
+    // Only apply if the draft hasn't changed since these offsets were computed.
+    if (!activeEditor || readEditor(activeEditor).text !== lastText) { schedule(0); return; }
+    const f = lastFixes[i];
+    if (!f || f.replacement === undefined) return;
+    replaceInEditor(f.start, f.end, f.replacement);
+    schedule(30);
+  }
+
+  // One fix at a time from the end of the post, re-reading the editor after
+  // each, because the site's editor may re-render its DOM after every edit.
+  async function fixAllInEditor() {
+    if (fixing || !activeEditor) return;
+    fixing = true;
+    const btn = shadow.querySelector('.fixall');
+    btn.disabled = true; btn.textContent = 'Fixing…';
+    try {
+      const force = new Set(analyze(readEditor(activeEditor).text).matches.map((m) => m.rule));
+      for (let n = 0; n < 80; n++) {
+        const text = readEditor(activeEditor).text;
+        const fixes = analyze(text, { force }).matches.map((m) => suggestFix(text, m)).filter((f) => f.replacement !== undefined);
+        if (!fixes.length) break;
+        const f = fixes.reduce((x, y) => (y.start > x.start ? y : x));
+        if (!replaceInEditor(f.start, f.end, f.replacement)) break;
+        if (readEditor(activeEditor).text === text) break; // the editor refused the edit
+        await wait(40);
+      }
+    } finally {
+      fixing = false;
+      schedule(0);
     }
   }
 

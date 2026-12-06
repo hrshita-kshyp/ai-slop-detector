@@ -189,7 +189,10 @@
     return m ? m.length : 0;
   }
 
-  function analyze(text) {
+  // opts.force: rule ids whose minCount is ignored (used while fixing, so the
+  // last emoji bullet or em dash still gets fixed once the others are gone).
+  function analyze(text, opts = {}) {
+    const force = opts.force || new Set();
     let found = [];
     for (const rule of RULES) {
       rule.re.lastIndex = 0;
@@ -204,7 +207,7 @@
         while (start < end && /[\s,]/.test(text[start])) start++;
         if (end > start) hits.push({ start, end, rule: rule.id, text: text.slice(start, end) });
       }
-      if (rule.minCount && hits.length < rule.minCount) continue;
+      if (rule.minCount && hits.length < rule.minCount && !force.has(rule.id)) continue;
       found = found.concat(hits);
     }
 
@@ -247,5 +250,183 @@
     return { label: 'Smells like ChatGPT', tone: 'bad' };
   }
 
-  root.SlopDetector = { analyze, RULES, RULE_BY_ID };
+  // ---------------------------------------------------------------------------
+  // Fixes. Plain, fixed word swaps and deletions: no AI rewriting, so the
+  // result still sounds like the person who wrote it. Structural tells that
+  // can't be fixed without changing meaning get a tip instead.
+  // ---------------------------------------------------------------------------
+
+  const VOCAB_FIX = {
+    delve: 'look', delves: 'looks', delved: 'looked', delving: 'looking',
+    tapestry: 'mix', testament: 'proof',
+    underscore: 'show', underscores: 'shows', underscored: 'showed', underscoring: 'showing',
+    pivotal: 'key', realm: 'area', realms: 'areas', intricate: 'complex', intricacies: 'details',
+    meticulous: 'careful', meticulously: 'carefully',
+    showcase: 'show', showcases: 'shows', showcased: 'showed', showcasing: 'showing',
+    foster: 'build', fosters: 'builds', fostered: 'built', fostering: 'building',
+    garner: 'get', garners: 'gets', garnered: 'got', garnering: 'getting',
+    boast: 'have', boasts: 'has', vibrant: 'lively', enduring: 'lasting', interplay: 'mix',
+    bolster: 'strengthen', bolsters: 'strengthens', bolstered: 'strengthened', bolstering: 'strengthening',
+    embark: 'start', embarks: 'starts', embarked: 'started', embarking: 'starting',
+    unwavering: 'steady', commendable: 'good', multifaceted: 'complex', paramount: 'key',
+    plethora: 'lot', myriad: 'many', seamless: 'smooth', seamlessly: 'smoothly',
+    elevate: 'improve', elevates: 'improves', elevated: 'improved', elevating: 'improving',
+    unlock: 'open', unlocks: 'opens', unlocked: 'opened', unlocking: 'opening',
+    unleash: 'release', unleashes: 'releases', unleashed: 'released', unleashing: 'releasing',
+    harness: 'use', harnesses: 'uses', harnessed: 'used', harnessing: 'using',
+    'game-changer': 'big deal', 'game changer': 'big deal', gamechanger: 'big deal',
+    'ever-evolving': 'changing', 'ever evolving': 'changing', 'ever-changing': 'changing', 'ever changing': 'changing',
+    'fast-paced': 'busy', 'fast paced': 'busy', 'cutting-edge': 'new', 'cutting edge': 'new',
+    groundbreaking: 'new', transformative: 'big', holistic: 'whole', synergy: 'teamwork', synergies: 'overlaps',
+    resonate: 'land', resonates: 'lands', resonated: 'landed', resonating: 'landing',
+    leverage: 'use', leverages: 'uses', leveraged: 'used', leveraging: 'using',
+    landscape: 'space', crucial: 'important', invaluable: 'very useful', nestled: 'tucked', beacon: 'example',
+    empower: 'help', empowers: 'helps', empowered: 'helped', empowering: 'helping', empowerment: 'support',
+    spearhead: 'lead', spearheads: 'leads', spearheaded: 'led', spearheading: 'leading',
+    streamline: 'simplify', streamlines: 'simplifies', streamlined: 'simplified', streamlining: 'simplifying',
+    robust: 'solid', navigate: 'handle', navigates: 'handles', navigating: 'handling',
+    thrilled: 'happy', humbled: 'grateful',
+  };
+
+  const TIPS = {
+    vocab: 'Say what actually happened instead.',
+    parallel: 'Drop the "not X" half and just say the Y.',
+    nonono: 'Replace the fragments with one real sentence.',
+    reveal: 'Skip the question and say the answer straight.',
+    themore: 'Say the second half on its own. It’s stronger without the setup.',
+    triple: 'Keep the one item that matters most.',
+    ingtail: 'Cut the ", highlighting..." tail, or make it its own sentence with a concrete detail.',
+    wrapup: 'End on your actual point.',
+    signpost: 'Cut it, or replace it with the specific thing you mean.',
+    chatbot: 'Fill this in or delete it.',
+  };
+
+  const isUpper = (c) => !!c && c !== c.toLowerCase();
+  const matchCase = (orig, rep) => (rep && isUpper(orig[0]) ? rep[0].toUpperCase() + rep.slice(1) : rep);
+  const atSentenceStart = (text, i) => /(^|[.!?]\s+|\n\s*)$/.test(text.slice(0, i));
+
+  // Delete text[start, end) plus trailing comma/colon and spaces; re-capitalise
+  // the next word if the deleted phrase opened a sentence.
+  function del(text, start, end, eatAfter = /^[,:;!.]?[ \t]*/) {
+    const tail = text.slice(end).match(eatAfter);
+    end += tail ? tail[0].length : 0;
+    if (atSentenceStart(text, start) && /[a-z]/.test(text[end] || '')) {
+      return { start, end: end + 1, replacement: text[end].toUpperCase(), kind: 'delete' };
+    }
+    // Avoid leaving a double space (or a trailing one) when deleting mid-sentence.
+    if (text[start - 1] === ' ' && (text[end] === undefined || /[ \n.,!?]/.test(text[end]))) start--;
+    return { start, end, replacement: '', kind: 'delete' };
+  }
+
+  // Fix "a"/"an" in front of a replaced word.
+  function withArticle(text, start, end, rep) {
+    const before = text.slice(0, start).match(/\b(an?|An?) $/);
+    if (before) {
+      const want = /^[aeiou]/i.test(rep) ? 'an' : 'a';
+      if (before[1].toLowerCase() !== want) {
+        const art = isUpper(before[1][0]) ? want[0].toUpperCase() + want.slice(1) : want;
+        return { start: start - before[0].length, end, replacement: art + ' ' + rep, kind: 'swap' };
+      }
+    }
+    return { start, end, replacement: rep, kind: 'swap' };
+  }
+
+  function suggestFix(text, m) {
+    const s = m.text, low = s.toLowerCase().replace(/’/g, "'");
+    const tip = TIPS[m.rule];
+    switch (m.rule) {
+      case 'vocab': {
+        const rep = VOCAB_FIX[low];
+        return rep ? withArticle(text, m.start, m.end, matchCase(s, rep)) : { tip };
+      }
+      case 'emdash': {
+        let a = m.start, b = m.end;
+        while (text[a - 1] === ' ') a--;
+        while (text[b] === ' ') b++;
+        return { start: a, end: b, replacement: ', ', kind: 'swap' };
+      }
+      case 'emoji': {
+        let b = m.end;
+        while (text[b] === ' ' || text[b] === '\t') b++;
+        return { start: m.start, end: b, replacement: '- ', kind: 'swap' };
+      }
+      case 'transition':
+        return del(text, m.start, m.end);
+      case 'wrapup':
+        if (/^key takeaways?$/.test(low)) return { tip };
+        return del(text, m.start, m.end);
+      case 'chatbot':
+        if (s.startsWith('[')) return { tip };
+        return del(text, m.start, m.end, /^[!.,]*[ \t]*/);
+      case 'reveal':
+        // "The result? ..." -> "..."; leave the other shapes to the writer.
+        if (/^(?:the|and the|my) [a-z ]+\?$/.test(low)) return del(text, m.start, m.end, /^[ \t]*/);
+        return { tip };
+      case 'parallel': {
+        // "X isn't just A, it's B" -> "X is B"
+        const neg = low.match(/^(isn't|aren't|wasn't|weren't|is not|are not|was not|were not)\b/);
+        if (neg && /(it's|it is|they're|they are|we're|we are|you're|you are|that's|this is)$/.test(low)) {
+          const pos = { "isn't": 'is', "aren't": 'are', "wasn't": 'was', "weren't": 'were', 'is not': 'is', 'are not': 'are', 'was not': 'was', 'were not': 'were' }[neg[1]];
+          return { start: m.start, end: m.end, replacement: pos, kind: 'swap' };
+        }
+        // "It's not about A. It's about B" -> "It's about B"
+        const tailM = s.match(/(?:it|this|that|they|we|you)(?:['’]s| is| was|['’]re| are)$/i);
+        if (/^(?:it|this|that)(?:['’]s| is| was)?\s*not\b/i.test(s) && tailM) {
+          return { start: m.start, end: m.end, replacement: matchCase(s, tailM[0]), kind: 'swap' };
+        }
+        if (low === 'more than just') return { start: m.start, end: m.end, replacement: matchCase(s, 'more than'), kind: 'swap' };
+        return { tip };
+      }
+      case 'signpost': {
+        if (/^(?:it'?s|it is) (?:important|worth|crucial|essential) to (?:note|remember|mention|understand)$|^(?:it'?s|it is) worth noting$/.test(low))
+          return del(text, m.start, m.end, /^(?: that)?[,:]?[ \t]*/);
+        if (/^in today's /.test(low) || /^(?:needless to say|it goes without saying|nothing short of)$/.test(low))
+          return del(text, m.start, m.end);
+        if (/^here's (?:the thing|the kicker|the truth)$/.test(low)) return del(text, m.start, m.end, /^[:.,]?[ \t]*/);
+        if (/^(?:let that sink in|read that again)$/.test(low)) return del(text, m.start, m.end, /^[.!]*[ \t]*/);
+        if (low === 'the power of') return del(text, m.start, m.end, /^[ \t]*/);
+        if (/^let's (?:dive|delve|unpack)$/.test(low)) {
+          const into = text.slice(m.end).match(/^ (?:into|in)\b/);
+          return { start: m.start, end: m.end + (into ? into[0].length : 0), replacement: matchCase(s, "let's look at"), kind: 'swap' };
+        }
+        if (/^play/.test(low)) return { start: m.start, end: m.end, replacement: matchCase(s, low.startsWith('plays') ? 'matters' : 'matter'), kind: 'swap' };
+        if (/^(?:serves|stands) as/.test(low)) return { start: m.start, end: m.end, replacement: matchCase(s, 'shows'), kind: 'swap' };
+        if (/^(?:unlock|unleash) /.test(low)) return { start: m.start, end: m.end, replacement: matchCase(s, 'get better'), kind: 'swap' };
+        if (/^navigat/.test(low)) return { start: m.start, end: m.end, replacement: matchCase(s, low.startsWith('navigating') ? 'handling the hard parts' : 'handle the hard parts'), kind: 'swap' };
+        if (low === 'deep dive') return withArticle(text, m.start, m.end, matchCase(s, 'close look'));
+        if (low === 'in the realm of') return { start: m.start, end: m.end, replacement: matchCase(s, 'in'), kind: 'swap' };
+        if (/^a (?:delicate|fine) balance$/.test(low)) return { start: m.start, end: m.end, replacement: matchCase(s, 'a balance'), kind: 'swap' };
+        return { tip };
+      }
+      default:
+        return { tip };
+    }
+  }
+
+  // Apply a set of fixes to plain text, last to first so offsets stay valid.
+  function applyFixes(text, fixes) {
+    const list = fixes.filter((f) => f && f.replacement !== undefined).sort((a, b) => b.start - a.start);
+    let out = text, floor = Infinity;
+    for (const f of list) {
+      if (f.end > floor) continue; // overlaps a fix already applied
+      out = out.slice(0, f.start) + f.replacement + out.slice(f.end);
+      floor = f.start;
+    }
+    return out;
+  }
+
+  // A few passes, because fixes next to each other can overlap and only one
+  // of them is applied per pass.
+  function fixAll(text) {
+    const force = new Set(analyze(text).matches.map((m) => m.rule));
+    for (let i = 0; i < 5; i++) {
+      const r = analyze(text, { force });
+      const next = applyFixes(text, r.matches.map((m) => suggestFix(text, m)));
+      if (next === text) break;
+      text = next;
+    }
+    return text;
+  }
+
+  root.SlopDetector = { analyze, RULES, RULE_BY_ID, suggestFix, applyFixes, fixAll };
 })(typeof window !== 'undefined' ? window : globalThis);
