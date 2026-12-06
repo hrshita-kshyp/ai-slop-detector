@@ -280,7 +280,7 @@
         ${hits.map((h) => {
           const i = idx.get(h), f = lastFixes[i];
           return f.replacement !== undefined
-            ? `<button class="chip fix ${rule.weight >= 3 ? '' : 'soft'}" data-i="${i}" title="Click to fix">${short(h.text)} → <i>${f.replacement.trim() ? short(f.replacement.trim()) : 'cut'}</i></button>`
+            ? `<button class="chip fix ${rule.weight >= 3 ? '' : 'soft'}" data-i="${i}" title="Click to fix">${short(h.text)} → <i>${f.kind === 'delete' || !f.replacement.trim() ? 'cut' : short(f.replacement.trim())}</i></button>`
             : `<button class="chip man" data-i="${i}" title="Show in post">${short(h.text)}</button>`;
         }).join('')}
         ${[...tips].map((t) => `<div class="tip">✎ ${esc(t)}</div>`).join('')}
@@ -359,7 +359,7 @@
         const f = fixes.reduce((x, y) => (y.start > x.start ? y : x));
         if (!replaceInEditor(f.start, f.end, f.replacement)) break;
         if (readEditor(activeEditor).text === text) break; // the editor refused the edit
-        await wait(40);
+        await wait(70); // short pause so you can see each fix land
       }
     } finally {
       fixing = false;
