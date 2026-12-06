@@ -204,7 +204,7 @@
         let end = m.index + m[0].length;
         // Trim whitespace/punctuation edges so highlights look tidy.
         while (end > start && /[\s,]/.test(text[end - 1])) end--;
-        while (start < end && /[\s,]/.test(text[start])) start++;
+        while (start < end && /[\s,?]/.test(text[start])) start++;
         if (end > start) hits.push({ start, end, rule: rule.id, text: text.slice(start, end) });
       }
       if (rule.minCount && hits.length < rule.minCount && !force.has(rule.id)) continue;

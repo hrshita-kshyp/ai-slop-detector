@@ -129,7 +129,13 @@
     if (host) return;
     host = document.createElement('div');
     host.id = 'ai-slop-detector-root';
-    host.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:2147483647;';
+    // Reset the popover UA styles; position is set by positionPanel().
+    host.style.cssText = 'position:fixed;inset:auto;left:0;top:0;margin:0;padding:0;border:0;background:transparent;' +
+      'overflow:visible;width:auto;height:auto;z-index:2147483647;';
+    // LinkedIn's and X's compose boxes are modal dialogs in the browser's top
+    // layer, which sits above any z-index. A manual popover joins the top
+    // layer too, so the panel can sit above them.
+    if (typeof host.showPopover === 'function') host.setAttribute('popover', 'manual');
     shadow = host.attachShadow({ mode: 'open' });
     shadow.innerHTML = `
       <style>
@@ -182,6 +188,7 @@
     shadow.querySelector('.head').addEventListener('click', (e) => {
       if (e.target.closest('.x')) return;
       shadow.querySelector('.card').classList.toggle('open');
+      positionPanel();
     });
     shadow.querySelector('.x').addEventListener('click', () => {
       dismissedFor = activeEditor;
@@ -201,10 +208,54 @@
     return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   }
 
+  // Re-enter the top layer so the panel stacks above any dialog opened since.
+  let raisedFor = null;
+  function raise() {
+    if (raisedFor === activeEditor) return;
+    // Inside a modal <dialog>, everything outside the dialog is inert (no
+    // clicks), so the panel has to live inside it.
+    const parent = (activeEditor && activeEditor.closest('dialog[open]')) || document.documentElement;
+    if (host.parentNode !== parent) parent.appendChild(host);
+    if (typeof host.showPopover !== 'function') { raisedFor = activeEditor; return; }
+    try {
+      if (host.matches(':popover-open')) host.hidePopover();
+      host.showPopover();
+      raisedFor = activeEditor;
+    } catch (_) {}
+  }
+
+  // Sit next to the post box: right of the compose dialog (or editor) if there's
+  // room, else to its left, else the bottom-right corner of the window.
+  function positionPanel() {
+    const ed = activeEditor;
+    if (!host || !ed || !ed.isConnected || host.style.display === 'none') return;
+    const er = ed.getBoundingClientRect();
+    const box = (ed.closest('dialog, [role="dialog"], [aria-modal="true"]') || ed).getBoundingClientRect();
+    const w = host.offsetWidth || 300, h = host.offsetHeight || 70, gap = 14, pad = 12;
+    let left, top = er.top;
+    if (box.right + gap + w <= innerWidth - pad) left = box.right + gap;
+    else if (box.left - gap - w >= pad) left = box.left - gap - w;
+    else { left = innerWidth - w - pad; top = innerHeight - h - pad; }
+    top = Math.max(pad, Math.min(top, innerHeight - h - pad));
+    host.style.left = Math.round(left) + 'px';
+    host.style.top = Math.round(top) + 'px';
+  }
+  let posQueued = false;
+  function queuePosition() {
+    if (posQueued) return;
+    posQueued = true;
+    requestAnimationFrame(() => { posQueued = false; positionPanel(); });
+  }
+  addEventListener('scroll', queuePosition, { capture: true, passive: true });
+  addEventListener('resize', queuePosition, { passive: true });
+
   function renderPanel(r) {
     if (dismissedFor && dismissedFor === activeEditor) return;
     ensurePanel();
     host.style.display = '';
+    raise();
+    queuePosition();
+    setTimeout(queuePosition, 350); // after the site's dialog open animation
     const scoreEl = shadow.querySelector('.score');
     scoreEl.textContent = r.score;
     scoreEl.className = 'score ' + r.verdict.tone;
@@ -239,6 +290,7 @@
 
   function hidePanel() {
     if (host) host.style.display = 'none';
+    raisedFor = null;
   }
 
   function jumpTo(i) {
