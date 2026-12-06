@@ -6,16 +6,9 @@ Everything runs locally. There are no network requests and no analytics, and the
 
 [Watch the 30-second demo](demo/ai-slop-detector-demo.mp4)
 
-**Try it in your browser (no install, works on phone):** https://hrshita-kshyp.github.io/ai-slop-detector/
+**Try it in your browser (no install, works on phone):** https://slop.ranuvo.tech
 
-## Install the extension
-
-The Chrome Web Store version is in review. Until it's approved:
-
-1. Download `ai-slop-detector.zip` from the [latest release](https://github.com/hrshita-kshyp/ai-slop-detector/releases/latest) and unzip it
-2. Open `chrome://extensions` and turn on **Developer mode**
-3. Click **Load unpacked** and pick the unzipped folder
-4. Reload any LinkedIn / X tab you already had open
+The Chrome extension is coming soon to the Chrome Web Store.
 
 ## Develop locally
 
@@ -33,7 +26,8 @@ The toolbar popup also has a box where you can paste any text (cover letters, em
 | `content.js` | Finds the editor you're typing in, highlights matches with the CSS Custom Highlight API (it never touches the site's DOM), and shows the floating score panel |
 | `popup.html/js` | On/off toggle and the paste-anywhere checker |
 | `styles.css` | Highlight colours |
-| `index.html` | The web version (GitHub Pages). Uses the same `detector.js`. |
+| `index.html` | The web version / landing page at slop.ranuvo.tech (GitHub Pages). Uses the same `detector.js`. |
+| `CNAME`, `og.png` | Custom domain for GitHub Pages, and the link-preview image |
 
 ## Publish to the Chrome Web Store
 

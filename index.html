@@ -7,7 +7,12 @@
   <meta name="description" content="Paste your LinkedIn or X post and see which parts sound AI-generated. Free, runs in your browser, nothing is sent anywhere.">
   <meta property="og:title" content="Does your post sound like ChatGPT?">
   <meta property="og:description" content="Paste it here and see exactly which parts read as AI. Free, private, runs in your browser.">
-  <meta property="og:image" content="icons/icon128.png">
+  <meta property="og:image" content="https://slop.ranuvo.tech/og.png">
+  <meta property="og:url" content="https://slop.ranuvo.tech/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Does your post sound like ChatGPT?">
+  <meta name="twitter:description" content="Paste it here and see exactly which parts read as AI. Free, private, runs in your browser.">
+  <meta name="twitter:image" content="https://slop.ranuvo.tech/og.png">
   <link rel="icon" href="icons/icon32.png">
   <style>
     * { box-sizing: border-box; }
@@ -56,6 +61,7 @@
     .ext h2 { font-size: 24px; letter-spacing: -.02em; margin: 0 0 8px; }
     .ext p { color: var(--muted); line-height: 1.5; margin: 0 0 16px; font-size: 15px; }
     .ext ol { color: var(--muted); font-size: 14px; line-height: 1.6; padding-left: 20px; margin: 12px 0 0; }
+    .soon { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--red); background: rgba(255,90,79,.12); padding: 4px 10px; border-radius: 999px; margin-bottom: 10px; }
     .ext code { background: #22232b; padding: 1px 5px; border-radius: 4px; color: var(--text); }
     footer { color: #6b6b75; font-size: 13px; margin-top: 40px; line-height: 1.6; }
     footer a { color: var(--muted); }
@@ -88,22 +94,17 @@
   <section class="ext">
     <video src="demo/ai-slop-detector-demo.mp4" autoplay muted loop playsinline></video>
     <div>
-      <h2>Get it while you type</h2>
-      <p>The Chrome extension underlines AI tells right inside the LinkedIn and X post box, with a live score.</p>
-      <a class="btn primary" href="https://github.com/hrshita-kshyp/ai-slop-detector/releases/latest">Download the extension</a>
-      <ol>
-        <li>Download <code>ai-slop-detector.zip</code> and unzip it</li>
-        <li>Open <code>chrome://extensions</code> and turn on Developer mode</li>
-        <li>Click <b>Load unpacked</b> and pick the unzipped folder</li>
-      </ol>
-      <p style="margin-top:10px;font-size:13px">Chrome Web Store version is in review.</p>
+      <span class="soon">Coming soon</span>
+      <h2>Chrome extension</h2>
+      <p>Underlines AI tells right inside the LinkedIn and X post box while you type, with a live score. It's in review on the Chrome Web Store now.</p>
+      <a class="btn primary" href="https://x.com/hrshita_kshyp" target="_blank" rel="noopener">Follow on X for the launch</a>
     </div>
   </section>
 
   <footer>
     Runs entirely in your browser. Your text is never sent anywhere.<br>
     It looks for patterns from Wikipedia's <a href="https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing">Signs of AI writing</a> guide. It can't prove who wrote something, it only shows where writing reads like AI.<br>
-    <a href="https://github.com/hrshita-kshyp/ai-slop-detector">Source on GitHub</a>
+    A <a href="https://ranuvo.tech">Ranuvo</a> project
   </footer>
 </main>
 
