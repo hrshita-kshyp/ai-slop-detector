@@ -205,7 +205,7 @@
       </div>
       <div class="stats">
         <div class="stat"><b>22</b><span>Kinds of tells</span></div>
-        <div class="stat"><b class="red">0</b><span>Bytes sent</span></div>
+        <div class="stat"><b class="red">0</b><span>Posts uploaded</span></div>
         <div class="stat"><b>$0</b><span>Forever</span></div>
       </div>
     </div>
@@ -307,12 +307,15 @@
 
 <footer>
   <div class="wrap">
-    <span>Runs in your browser. Nothing is sent anywhere.</span>
+    <span>Runs in your browser. Your text is never sent anywhere.</span>
     <span>It flags patterns. It can't prove who wrote something.</span>
     <span><a href="/privacy">Privacy</a> · A <a href="https://ranuvo.tech">Ranuvo</a> project</span>
   </div>
 </footer>
 
+<!-- Anonymous visit counts (no cookies). Never sees the text: see /privacy -->
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
 <script src="detector.js"></script>
 <script>
   const { analyze, learnVoice, VOICE_MIN_WORDS, TIPS, suggestFix, fixAll } = window.SlopDetector;
@@ -434,7 +437,16 @@ In conclusion, let's delve into this ever-evolving landscape — together.`;
   });
 
   let t;
-  $('input').addEventListener('input', () => { clearTimeout(t); t = setTimeout(update, 50); });
+  $('input').addEventListener('input', () => { clearTimeout(t); t = setTimeout(update, 50); countUse(); });
+
+  // Count that someone used the checker, once per visit, as a "/checked" page
+  // view. Only that fixed path is sent, never the text or the score.
+  let counted = false;
+  function countUse() {
+    if (counted || $('input').value.trim().split(/\s+/).length < 5) return;
+    counted = true;
+    window.va('pageview', { route: '/checked', path: '/checked' });
+  }
   $('example').addEventListener('click', () => { $('input').value = EXAMPLE; update(); });
   $('clear').addEventListener('click', () => { $('input').value = ''; update(); $('input').focus(); });
   window.addEventListener('resize', autosize);
