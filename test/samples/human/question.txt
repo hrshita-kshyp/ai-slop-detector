@@ -1,0 +1,1 @@
+Moving our Postgres from 13 to 16 this weekend. Database is about 400GB, we can take maybe 20 minutes of downtime on Sunday night. I've read the pg_upgrade docs twice and still don't trust myself with --link mode. Ravi did it at his last job and said it was boring, which is the best review I can think of. Has anyone here had it go wrong? What did you wish you'd checked first?

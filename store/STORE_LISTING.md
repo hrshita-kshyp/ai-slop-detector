@@ -1,6 +1,6 @@
 # Chrome Web Store submission: copy-paste sheet
 
-Upload: `dist/ai-slop-detector.zip` (version 1.1.0)
+Upload: `dist/ai-slop-detector.zip` (version 1.3.0)
 
 ---
 
@@ -24,14 +24,16 @@ AI Slop Detector underlines those parts while you write on LinkedIn and X, tells
 
 WHAT IT DOES
 • Highlights AI-sounding words and patterns live, as you type, in the LinkedIn and X post boxes
-• Shows a 0–100 score and a short verdict ("Sounds like you" → "Smells like ChatGPT")
+• Shows a 0–100 score and a short verdict ("Few AI tells" → "Smells like ChatGPT")
 • Explains each flag in plain English, so you learn what to avoid
 • Fix all: swaps and cuts the obvious tells in one click ("leverage" → "use", "delve into" → "look at", drops "In conclusion,"). Ctrl+Z undoes it
+• Marks vague spots in blue and asks for the detail only you know ("a mentor" → who? "more hours" → how many?), so the post couldn't have been written by anyone
+• Your voice (optional): paste a few of your older posts and it tells you when a draft doesn't sound like you. Only numbers like your average sentence length are saved, on your device
 • Tips for the things only you can rewrite, like "It's not A, it's B" or a triple list
 • Popup checker: paste any text (cover letter, email, bio) and check it there
 
 WHAT IT CATCHES
-Overused AI words (delve, leverage, tapestry, landscape, game-changer…), "not just X, it's Y", "No fluff. No hype." lists, "The result?" reveals, triple -ing lists, em dash overuse, "In conclusion" wrap-ups, "it's important to note", -ing tails ("…, highlighting the importance of"), stiff transitions (Moreover, Furthermore), emoji bullets and chatbot leftovers ("Certainly! Here's…"). Based on Wikipedia's "Signs of AI writing" guide.
+Overused AI words (delve, leverage, tapestry, landscape, game-changer…), "not just X, it's Y", "No fluff. No hype." lists, "The result?" reveals, triple -ing lists, em dash overuse, "In conclusion" wrap-ups, "it's important to note", -ing tails ("…, highlighting the importance of"), stiff transitions (Moreover, Furthermore), emoji bullets, chatbot leftovers ("Certainly! Here's…"), "I used to think X. I was wrong." hooks, "Here are 3 lessons" lists, engagement-question endings, quote-poster last lines, dramatic one-word pauses and empty phrases like "offers significant benefits". Based on Wikipedia's "Signs of AI writing" guide.
 
 NO AI, NO TRACKING
 • The fixes are plain word swaps and cuts, not an AI rewrite. Your voice stays yours
@@ -77,12 +79,12 @@ https://github.com/hrshita-kshyp/ai-slop-detector/issues
 
 **Single purpose description**
 ```
-Highlights AI-sounding words and phrases in posts the user is writing on LinkedIn and X, explains why each one was flagged, and offers simple word-swap fixes. All analysis runs locally in the page.
+Highlights AI-sounding words and phrases in posts the user is writing on LinkedIn and X, explains why each one was flagged, points out vague spots that need a detail, and offers simple word-swap fixes. All analysis runs locally in the page.
 ```
 
 **Permission justification: storage**
 ```
-Saves a single on/off setting so the user can turn live highlighting on or off from the popup, and every open LinkedIn/X tab picks up the change. No user text or personal data is stored.
+Saves two things on the device: the on/off setting for live highlighting, and, only if the user sets it up, a few numbers describing their writing style (average sentence length, how often they use exclamation marks and so on) so drafts can be compared with it. The text itself is never stored, nothing is transmitted, and the user can delete the numbers from the popup.
 ```
 
 **Host permission justification** (for content scripts on linkedin.com, x.com, twitter.com)
@@ -99,7 +101,7 @@ No, I am not using remote code.
 **Data usage: what user data do you collect?**
 Leave **every box unchecked** (personally identifiable info, health, financial, authentication, personal communications, location, web history, user activity, website content).
 
-> Why "website content" stays unchecked: the extension reads the draft only in memory, on the device, and never collects or transmits it. The Chrome policy counts data as "collected" only when it leaves the device or is stored by the developer.
+> Why "website content" stays unchecked: the extension reads the draft only in memory, on the device, and never collects or transmits it. The optional "Your voice" feature stores only style numbers, locally. The Chrome policy counts data as "collected" only when it leaves the device or is stored by the developer.
 
 **Certify all three:**
 - [x] I do not sell or transfer user data to third parties, outside of the approved use cases

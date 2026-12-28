@@ -1,0 +1,9 @@
+Last month I interviewed 11 developers in Jaipur for one backend role.
+
+The strongest resume belonged to someone who couldn't explain why their own project used Redis. The person we hired had a two-page resume with a typo in the first line, and spent twenty minutes telling me about a bug they never managed to fix.
+
+That was the moment I knew.
+
+I still read resumes. I just stopped trusting them to tell me who is curious. A good project shows what someone can finish. A good bug story shows how they think.
+
+We changed our first round because of it. No quiz, no whiteboard. Just one question: tell me about something that broke.

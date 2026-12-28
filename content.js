@@ -3,15 +3,17 @@
 // using the CSS Custom Highlight API so the site's editor DOM is never modified.
 
 (() => {
-  const { analyze, RULE_BY_ID, suggestFix } = window.SlopDetector;
+  const { analyze, RULE_BY_ID, TIPS, suggestFix } = window.SlopDetector;
   const supportsHighlights = !!(window.CSS && CSS.highlights && window.Highlight);
 
   let enabled = true;
+  let voice = null; // the writer's saved habits, if they set them up in the popup
   let activeEditor = null;
   let lastResult = null;
   let lastText = '';
   let lastFixes = [];
   let lastRanges = [];
+  let askRanges = [];
   let timer = null;
   // × hides the panel for the current draft only: it comes back when the post
   // is cleared (new post) or a tell shows up that wasn't there when you hid it.
@@ -20,7 +22,9 @@
   // ---------- Highlights ----------
   const hlStrong = supportsHighlights ? new Highlight() : null;
   const hlSoft = supportsHighlights ? new Highlight() : null;
+  const hlAsk = supportsHighlights ? new Highlight() : null;
   if (supportsHighlights) {
+    CSS.highlights.set('slop-ask', hlAsk);
     CSS.highlights.set('slop-strong', hlStrong);
     CSS.highlights.set('slop-soft', hlSoft);
   }
@@ -29,7 +33,9 @@
     if (!supportsHighlights) return;
     hlStrong.clear();
     hlSoft.clear();
+    hlAsk.clear();
     lastRanges = [];
+    askRanges = [];
   }
 
   // ---------- Editor discovery ----------
@@ -93,26 +99,26 @@
     const { text, segs } = readEditor(activeEditor);
     if (!text.trim()) { lastResult = null; lastText = ''; dismissed = null; hidePanel(); return; }
 
-    const result = analyze(text);
+    const result = analyze(text, { voice });
     lastResult = result;
     lastText = text;
     lastFixes = result.matches.map((m) => suggestFix(text, m));
 
     if (segs && segs.length && supportsHighlights) {
-      for (const m of result.matches) {
+      const paint = (m, hl) => {
         const a = locate(segs, m.start, false);
         const b = locate(segs, m.end, true);
-        let range = null;
-        if (a && b) {
-          try {
-            range = document.createRange();
-            range.setStart(a.node, a.offset);
-            range.setEnd(b.node, b.offset);
-            (RULE_BY_ID[m.rule].weight >= 3 ? hlStrong : hlSoft).add(range);
-          } catch (_) { range = null; }
-        }
-        lastRanges.push(range);
-      }
+        if (!a || !b) return null;
+        try {
+          const range = document.createRange();
+          range.setStart(a.node, a.offset);
+          range.setEnd(b.node, b.offset);
+          hl.add(range);
+          return range;
+        } catch (_) { return null; }
+      };
+      lastRanges = result.matches.map((m) => paint(m, RULE_BY_ID[m.rule].weight >= 3 ? hlStrong : hlSoft));
+      askRanges = result.personal ? result.personal.asks.map((q) => paint(q, hlAsk)) : [];
     }
     renderPanel(result);
   }
@@ -148,7 +154,7 @@
         .head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; user-select: none; }
         .score { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
           font-weight: 700; font-size: 15px; color: #fff; flex: none; }
-        .good { background: #1a9e5a; } .warn { background: #e08a00; } .bad { background: #d93025; }
+        .good { background: #1a9e5a; } .warn { background: #e08a00; } .bad { background: #d93025; } .none { background: #8e8e93; }
         .meta { flex: 1; min-width: 0; }
         .verdict { font-weight: 650; font-size: 14px; }
         .sub { font-size: 12px; color: #6e6e73; margin-top: 2px; }
@@ -167,6 +173,8 @@
         .chip.fix { border: 1px solid rgba(217,48,37,.35); }
         .chip.fix i { font-style: normal; color: #1a7f46; font-weight: 600; }
         .chip.man { background: #f2f2f4; color: #555; }
+        .chip.ask { background: #e6effc; color: #1a56b0; }
+        .ask-tip { font-size: 11.5px; color: #1a56b0; margin: 0 0 7px; }
         .tip { font-size: 11.5px; color: #6e5a2b; margin-top: 4px; }
         .fixbar { display: none; padding: 0 14px 12px; }
         .fixbar.on { display: block; }
@@ -200,7 +208,8 @@
       const chip = e.target.closest('.chip');
       if (!chip) return;
       const i = +chip.dataset.i;
-      if (chip.classList.contains('fix')) applyOne(i); else jumpTo(i);
+      if (chip.classList.contains('fix')) applyOne(i);
+      else jumpTo((chip.classList.contains('ask') ? askRanges : lastRanges)[i]);
     });
     shadow.querySelector('.fixall').addEventListener('click', fixAllInEditor);
     document.documentElement.appendChild(host);
@@ -269,10 +278,11 @@
     scoreEl.textContent = r.score;
     scoreEl.className = 'score ' + r.verdict.tone;
     shadow.querySelector('.verdict').textContent = r.verdict.label;
-    const n = r.matches.length;
+    const n = r.tells;
     shadow.querySelector('.sub').textContent = n
       ? `${n} AI tell${n === 1 ? '' : 's'} · click to see why`
-      : `${r.wordCount} words · nothing flagged`;
+      : r.voice && r.voice.diffs.length ? 'Not your usual style · click to see'
+      : r.personal ? 'Could be more specific · click to see' : `${r.wordCount} words · nothing flagged`;
 
     const idx = new Map(r.matches.map((m, i) => [m, i]));
     const nFix = lastFixes.filter((f) => f.replacement !== undefined).length;
@@ -281,10 +291,10 @@
     if (!fixing) { btn.disabled = false; btn.textContent = `Fix all (${nFix})`; }
     const short = (s) => esc(s.length > 28 ? s.slice(0, 26) + '…' : s);
     shadow.querySelector('.list').innerHTML = r.groups.map(({ rule, hits }) => {
-      const tips = new Set(hits.map((h) => lastFixes[idx.get(h)].tip).filter(Boolean));
+      const tips = new Set(hits.length ? hits.map((h) => lastFixes[idx.get(h)].tip).filter(Boolean) : [TIPS[rule.id]]);
       return `
       <div class="group">
-        <div class="gl"><span>${esc(rule.label)}</span><span>${hits.length}</span></div>
+        <div class="gl"><span>${esc(rule.label)}</span><span>${hits.length || ''}</span></div>
         <div class="why">${esc(rule.why)}</div>
         ${hits.map((h) => {
           const i = idx.get(h), f = lastFixes[i];
@@ -294,7 +304,17 @@
         }).join('')}
         ${[...tips].map((t) => `<div class="tip">✎ ${esc(t)}</div>`).join('')}
       </div>`;
-    }).join('') + '<div class="foot">No AI rewriting, just plain word swaps. Ctrl+Z undoes a fix. Runs 100% on your device.</div>';
+    }).join('') + (r.voice ? `
+      <div class="group">
+        <div class="gl">${esc(r.voice.label)}</div>
+        <div class="why">${esc(r.voice.why)}</div>
+        ${r.voice.diffs.map((d) => `<div class="ask-tip">${esc(d)}</div>`).join('')}
+      </div>` : '') + (r.personal ? `
+      <div class="group">
+        <div class="gl">${esc(r.personal.label)}</div>
+        <div class="why">${esc(r.personal.why)}</div>
+        ${r.personal.asks.map((q, i) => `<button class="chip ask" data-i="${i}" title="Show in post">${short(q.text)}</button><div class="ask-tip">${esc(q.ask)}</div>`).join('')}
+      </div>` : '') + '<div class="foot">No AI rewriting, just plain word swaps. Ctrl+Z undoes a fix. Runs 100% on your device.</div>';
   }
 
   function hidePanel() {
@@ -302,8 +322,7 @@
     raisedFor = null;
   }
 
-  function jumpTo(i) {
-    const range = lastRanges[i];
+  function jumpTo(range) {
     if (!range) return;
     const sel = window.getSelection();
     sel.removeAllRanges();
@@ -435,11 +454,16 @@
     }
   }, 1000);
 
-  chrome.storage.local.get({ aiSlopEnabled: true }, (items) => {
+  chrome.storage.local.get({ aiSlopEnabled: true, aiSlopVoice: null }, (items) => {
     enabled = items.aiSlopEnabled;
+    voice = items.aiSlopVoice;
     if (activeEditor) schedule(0);
   });
   chrome.storage.onChanged.addListener((changes) => {
+    if (changes.aiSlopVoice) {
+      voice = changes.aiSlopVoice.newValue || null;
+      schedule(0);
+    }
     if (changes.aiSlopEnabled) {
       enabled = changes.aiSlopEnabled.newValue;
       dismissed = null;
@@ -450,7 +474,7 @@
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg.type === 'GET_STATUS') {
       sendResponse(lastResult && activeEditor
-        ? { score: lastResult.score, verdict: lastResult.verdict.label, count: lastResult.matches.length }
+        ? { score: lastResult.score, verdict: lastResult.verdict.label, count: lastResult.tells }
         : null);
     }
   });

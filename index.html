@@ -94,6 +94,8 @@
     mark { color: transparent; background: rgba(240,68,58,.16); border-bottom: 2px solid rgba(240,68,58,.7); }
     mark.strong { background: rgba(240,68,58,.32); border-bottom-color: var(--red); }
 
+    mark.ask { background: rgba(90,160,255,.2); border-bottom: 2px dotted #5aa0ff; }
+
     .res { padding: 22px 22px 26px; min-width: 0; }
     .score-row { display: flex; align-items: baseline; gap: 12px; }
     .score { font-size: 56px; line-height: 1; font-weight: 800; letter-spacing: -.04em; color: #4a4444; transition: color .2s; }
@@ -104,6 +106,7 @@
     .grp { padding: 14px 0; border-bottom: 1px dashed var(--line); }
     .grp-h { display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; }
     .grp-h span:last-child { color: var(--red); }
+    .grp-h.ask span { color: #9cc4ff; }
     .grp p { margin: 5px 0 8px; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { font-size: 11.5px; background: var(--red-dim); color: #ff8f87; padding: 2px 7px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -111,6 +114,8 @@
     .chip.fix:hover { background: rgba(240,68,58,.3); color: #fff; }
     .chip.fix i { font-style: normal; color: var(--green); }
     .chip.man { background: #221e1e; color: #bdb8b1; }
+    .chip.ask { background: rgba(90,160,255,.16); color: #9cc4ff; justify-self: start; }
+    .ask-row { display: grid; gap: 4px; margin-top: 10px; font-size: 12px; line-height: 1.5; color: #9cc4ff; }
     .tip { font-size: 12px; color: var(--sand); margin-top: 8px; line-height: 1.5; }
     .fixall { display: none; margin-top: 16px; width: 100%; justify-content: center; }
     .fixall.on { display: flex; }
@@ -119,6 +124,13 @@
     #groups { margin-top: 18px; border-top: 1px solid var(--line); }
     .hint { color: var(--muted); font-size: 13px; padding-top: 16px; }
     .hint .hand { font-family: var(--hand); font-size: 24px; color: var(--sand); display: block; line-height: 1.1; margin-bottom: 6px; }
+
+    .voice { border: 1px solid var(--line); border-top: 0; background: var(--panel); padding: 16px 22px; font-size: 13px; }
+    .voice summary { cursor: pointer; font-weight: 700; }
+    .voice summary span { color: #9cc4ff; font-weight: 400; }
+    .voice p { color: var(--muted); margin: 12px 0; max-width: 75ch; }
+    .voice textarea { min-height: 130px; max-height: 300px; overflow: auto; resize: vertical; border: 1px solid var(--line); background: var(--bg); margin-bottom: 12px; font-size: 13px; line-height: 22px; padding: 14px 16px; }
+    .voice .btn { padding: 9px 16px; font-size: 13px; margin-right: 8px; }
 
     /* tells */
     .tells { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
@@ -192,7 +204,7 @@
         <a class="btn lg" href="#check">Check my post &darr;</a>
       </div>
       <div class="stats">
-        <div class="stat"><b>12</b><span>Kinds of tells</span></div>
+        <div class="stat"><b>22</b><span>Kinds of tells</span></div>
         <div class="stat"><b class="red">0</b><span>Bytes sent</span></div>
         <div class="stat"><b>$0</b><span>Forever</span></div>
       </div>
@@ -232,6 +244,12 @@
           <div id="groups"><div class="hint"><span class="hand">nothing here yet</span>Start typing or load the example. Each flag shows up here with the reason it reads like AI.</div></div>
         </div>
       </div>
+      <details class="voice">
+        <summary>Does it sound like <em>you</em>? Compare with your old posts: <span id="voice-state" role="status">Off</span></summary>
+        <p>Paste 5 to 10 posts you wrote yourself, without AI. Your draft then gets compared with how you normally write. Only numbers like your average sentence length are saved, in this browser. The posts aren't kept.</p>
+        <textarea id="voice-input" aria-label="Your older posts" placeholder="Paste your older posts here, one after another"></textarea>
+        <button class="btn" id="voice-save">Learn my style</button><button class="btn" id="voice-clear" style="display:none">Forget it</button>
+      </details>
     </div>
   </section>
 
@@ -253,7 +271,7 @@
     <div class="wrap">
       <p class="eyebrow">&gt; What it looks for</p>
       <h2>The tells that give <span class="red">chatbot writing</span> away.</h2>
-      <p class="sub">Pulled from Wikipedia's <a href="https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing" target="_blank" rel="noopener">Signs of AI writing</a> guide. Each comes with a plainer way to say it.</p>
+      <p class="sub">Mostly from Wikipedia's <a href="https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing" target="_blank" rel="noopener">Signs of AI writing</a> guide. Each comes with a plainer way to say it.</p>
       <div class="tells">
         <div class="tell"><span class="no">01</span><h3>Chatbot vocabulary</h3><div class="ex"><s>Let's delve into</s><span class="fix">Let's look at</span></div></div>
         <div class="tell"><span class="no">02</span><h3>"It's not X, it's Y"</h3><div class="ex"><s>It's not a job, it's a calling.</s><span class="fix">I love this job.</span></div></div>
@@ -263,6 +281,14 @@
         <div class="tell"><span class="no">06</span><h3>School-essay endings</h3><div class="ex"><s>In conclusion,</s><span class="fix">just end</span></div></div>
         <div class="tell"><span class="no">07</span><h3>Emoji bullet lists</h3><div class="ex"><s>✅ Leverage data ✅ Drive impact</s><span class="fix">one real sentence</span></div></div>
         <div class="tell"><span class="no">08</span><h3>Copy-paste leftovers</h3><div class="ex"><s>I hope this helps!</s><span class="fix">delete it</span></div></div>
+        <div class="tell"><span class="no">09</span><h3>Stock story hooks</h3><div class="ex"><s>I used to think X. I was wrong.</s><span class="fix">say what happened</span></div></div>
+        <div class="tell"><span class="no">10</span><h3>Engagement endings</h3><div class="ex"><s>What's one habit that changed you?</s><span class="fix">end on your point</span></div></div>
+        <div class="tell"><span class="no">11</span><h3>Safe, empty phrases</h3><div class="ex"><s>offers significant benefits</s><span class="fix">saved us 6 hours a week</span></div></div>
+        <div class="tell"><span class="no">12</span><h3>Posts anyone could write</h3><div class="ex"><s>A mentor once told me</s><span class="fix">who? when?</span></div></div>
+        <div class="tell"><span class="no">13</span><h3>Quote-poster endings</h3><div class="ex"><s>Sometimes the smallest launch tells you the most.</s><span class="fix">stop one line earlier</span></div></div>
+        <div class="tell"><span class="no">14</span><h3>Balanced pairs</h3><div class="ex"><s>I built a mirror. They used it as a window.</s><span class="fix">say it once, plainly</span></div></div>
+        <div class="tell"><span class="no">15</span><h3>Dramatic pauses</h3><div class="ex"><s>14 installs. Fourteen.</s><span class="fix">14 installs.</span></div></div>
+        <div class="tell"><span class="no">16</span><h3>Not your voice</h3><div class="ex"><s>I am delighted to share</s><span class="fix">compared with your old posts</span></div></div>
       </div>
     </div>
   </section>
@@ -289,7 +315,7 @@
 
 <script src="detector.js"></script>
 <script>
-  const { analyze, RULE_BY_ID, suggestFix, fixAll } = window.SlopDetector;
+  const { analyze, learnVoice, VOICE_MIN_WORDS, TIPS, suggestFix, fixAll } = window.SlopDetector;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -317,11 +343,10 @@ In conclusion, let's delve into this ever-evolving landscape — together.`;
       $('score').innerHTML = '--<small>/100</small>'; $('verdict').textContent = 'Slop score'; $('wc').textContent = 'draft.txt';
       return;
     }
-    const r = analyze(text);
+    const r = analyze(text, { voice });
     let html = '', pos = 0;
-    for (const m of r.matches) {
-      const strong = RULE_BY_ID[m.rule].weight >= 3;
-      html += esc(text.slice(pos, m.start)) + `<mark class="${strong ? 'strong' : ''}">${esc(text.slice(m.start, m.end))}</mark>`;
+    for (const m of r.marks) {
+      html += esc(text.slice(pos, m.start)) + `<mark class="${m.cls}">${esc(text.slice(m.start, m.end))}</mark>`;
       pos = m.end;
     }
     $('backdrop').innerHTML = html + esc(text.slice(pos)) + '\n';
@@ -336,12 +361,12 @@ In conclusion, let's delve into this ever-evolving landscape — together.`;
     $('fixall').textContent = `Fix all (${nFix})`;
     const short = (s) => esc(s.length > 26 ? s.slice(0, 24) + '…' : s);
     const idx = new Map(r.matches.map((m, i) => [m, i]));
-    $('groups').innerHTML = r.matches.length
+    $('groups').innerHTML = r.tells || r.personal || r.voice
       ? r.groups.map(({ rule, hits }) => {
-        const tips = new Set(hits.map((h) => fixes[idx.get(h)].tip).filter(Boolean));
+        const tips = new Set(hits.length ? hits.map((h) => fixes[idx.get(h)].tip).filter(Boolean) : [TIPS[rule.id]]);
         return `
         <div class="grp">
-          <div class="grp-h"><span>${esc(rule.label)}</span><span>×${hits.length}</span></div>
+          <div class="grp-h"><span>${esc(rule.label)}</span><span>${hits.length ? '×' + hits.length : ''}</span></div>
           <p>${esc(rule.why)}</p>
           <div class="chips">${hits.slice(0, 10).map((h) => {
             const i = idx.get(h), f = fixes[i];
@@ -350,8 +375,18 @@ In conclusion, let's delve into this ever-evolving landscape — together.`;
               : `<span class="chip man">${short(h.text)}</span>`;
           }).join('')}</div>
           ${[...tips].map((tp) => `<div class="tip">✎ ${esc(tp)}</div>`).join('')}
-        </div>`; }).join('')
-      : '<div class="hint"><span class="hand" style="color:var(--green)">sounds like you.</span>Nothing to flag. Post it.</div>';
+        </div>`; }).join('') + (r.voice ? `
+        <div class="grp">
+          <div class="grp-h ask"><span>${esc(r.voice.label)}</span></div>
+          <p>${esc(r.voice.why)}</p>
+          ${r.voice.diffs.map((d) => `<div class="ask-row">${esc(d)}</div>`).join('')}
+        </div>` : '') + (r.personal ? `
+        <div class="grp">
+          <div class="grp-h ask"><span>${esc(r.personal.label)}</span></div>
+          <p>${esc(r.personal.why)}</p>
+          ${r.personal.asks.map((q) => `<div class="ask-row"><span class="chip ask">${short(q.text)}</span>${esc(q.ask)}</div>`).join('')}
+        </div>` : '')
+      : '<div class="hint"><span class="hand">nothing flagged.</span>No known AI patterns in here. That doesn’t prove who wrote it.</div>';
   }
 
   let fixes = [];
@@ -373,6 +408,30 @@ In conclusion, let's delve into this ever-evolving landscape — together.`;
     if (f && f.replacement !== undefined) replaceRange(f.start, f.end, f.replacement);
   });
   $('fixall').addEventListener('click', () => replaceRange(0, $('input').value.length, fixAll($('input').value)));
+
+  // "Your voice": learn habits from older posts. Only the numbers are saved.
+  let voice = null;
+  function showVoice(msg) {
+    $('voice-state').textContent = msg || (voice ? `On. Learned from ${voice.words} words.` : 'Off');
+    $('voice-clear').style.display = voice ? '' : 'none';
+  }
+  try { voice = JSON.parse(localStorage.getItem('slopVoice')); } catch (_) {}
+  showVoice();
+  $('voice-save').addEventListener('click', () => {
+    const learned = learnVoice($('voice-input').value);
+    if (!learned) { showVoice(`Paste a bit more: at least ${VOICE_MIN_WORDS} words, 8 sentences.`); return; }
+    voice = learned;
+    try { localStorage.setItem('slopVoice', JSON.stringify(voice)); } catch (_) {}
+    $('voice-input').value = '';
+    showVoice();
+    update();
+  });
+  $('voice-clear').addEventListener('click', () => {
+    voice = null;
+    try { localStorage.removeItem('slopVoice'); } catch (_) {}
+    showVoice();
+    update();
+  });
 
   let t;
   $('input').addEventListener('input', () => { clearTimeout(t); t = setTimeout(update, 50); });

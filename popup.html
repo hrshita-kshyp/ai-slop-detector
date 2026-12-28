@@ -16,7 +16,7 @@
     .result { margin-top: 12px; display: none; }
     .top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
     .score { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; flex: none; }
-    .good { background: #1a9e5a; } .warn { background: #e08a00; } .bad { background: #d93025; }
+    .good { background: #1a9e5a; } .warn { background: #e08a00; } .bad { background: #d93025; } .none { background: #8e8e93; }
     .verdict { font-weight: 650; font-size: 14px; }
     .sub { color: #6e6e73; font-size: 12px; }
     .preview { white-space: pre-wrap; line-height: 1.5; padding: 10px; border-radius: 10px; background: #fafafa;
@@ -24,12 +24,19 @@
     mark { background: rgba(217,48,37,.13); text-decoration: underline wavy #e5534b;
       text-underline-offset: 3px; color: inherit; }
     mark.strong { background: rgba(217,48,37,.28); text-decoration-color: #c5221f; }
+    mark.ask { background: rgba(26,115,232,.13); text-decoration: underline dotted #1a73e8; }
+    div.ask { font-size: 12px; color: #1a56b0; margin-top: 4px; }
     .group { margin-top: 10px; }
     .gl { font-weight: 650; }
     .why { color: #6e6e73; font-size: 12px; margin-top: 2px; }
     .fixall { display: none; width: 100%; margin: 0 0 10px; padding: 9px; border: 0; border-radius: 9px; background: #d93025; color: #fff;
       font: inherit; font-weight: 650; cursor: pointer; }
     .fixall:hover { background: #c5221f; }
+    details { margin-top: 14px; border-top: 1px solid #eee; padding-top: 12px; }
+    summary { cursor: pointer; font-weight: 650; }
+    summary span { font-weight: 400; color: #6e6e73; }
+    details p { color: #6e6e73; font-size: 12px; margin: 8px 0; }
+    details button { margin: 6px 6px 0 0; padding: 7px 12px; border: 1px solid #d2d2d7; border-radius: 8px; background: #fff; font: inherit; cursor: pointer; }
     footer { margin-top: 14px; color: #8e8e93; font-size: 11px; }
   </style>
 </head>
@@ -49,6 +56,12 @@
     <div class="preview" id="preview"></div>
     <div id="groups"></div>
   </div>
+  <details>
+    <summary>Your voice: <span id="voice-state" role="status">Off</span></summary>
+    <p>Paste 5 to 10 posts you wrote yourself, without AI. New drafts then get compared with how you normally write. Only numbers like your average sentence length are saved, not the posts.</p>
+    <textarea id="voice-input" aria-label="Your older posts" placeholder="Paste your older posts here, one after another"></textarea>
+    <button id="voice-save">Learn my style</button><button id="voice-clear" style="display:none">Forget it</button>
+  </details>
   <footer>Checks run locally. Your text never leaves your browser.</footer>
   <script src="detector.js"></script>
   <script src="popup.js"></script>

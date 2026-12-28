@@ -1,0 +1,1 @@
+so our deploy broke at 2am and guess who was on call. yep. spent like 3 hrs staring at logs before realizing someone (me) had typo'd an env var last tuesday. anyway we have a check for that now. if you're hiring me for my attention to detail pls disregard this post

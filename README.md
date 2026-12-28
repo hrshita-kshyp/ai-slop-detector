@@ -1,8 +1,12 @@
 # AI Slop Detector
 
-Underlines AI-sounding words and patterns while you write a post on LinkedIn or X, gives the draft a 0–100 "slop score", and explains why each bit was flagged. The rules are based on Wikipedia's "Signs of AI writing" guide.
+Underlines AI-sounding words and patterns while you write a post on LinkedIn or X, gives the draft a 0–100 "slop score", and explains why each bit was flagged. The rules are based on Wikipedia's "Signs of AI writing" guide, plus a few checks on how the post is built (stock hooks, engagement-question endings, one sentence per line).
 
-Everything runs locally. There are no network requests and no analytics, and the only permission it asks for is `storage` (for the on/off toggle).
+It also marks vague spots in blue and asks for the missing detail ("a mentor" → who?). Those don't affect the score.
+
+**Your voice** (optional): paste a few older posts in the popup or on the website and new drafts get compared with how you normally write. Only numbers such as average sentence length are saved, on your device. The posts aren't kept.
+
+Everything runs locally. There are no network requests and no analytics, and the only permission it asks for is `storage` (for the on/off toggle and your saved writing-style numbers).
 
 [Watch the 30-second demo](demo/ai-slop-detector-demo.mp4)
 
@@ -27,6 +31,7 @@ The toolbar popup also has a box where you can paste any text (cover letters, em
 | `popup.html/js` | On/off toggle and the paste-anywhere checker |
 | `styles.css` | Highlight colours |
 | `index.html` | The web version / landing page at slop.ranuvo.tech (GitHub Pages). Uses the same `detector.js`. |
+| `test/` | Sample posts and a runner. `node test/run.js` after changing any rule; drop new `.txt` samples into `test/samples/ai` or `human`. |
 | `CNAME`, `og.png` | Custom domain for GitHub Pages, and the link-preview image |
 
 ## Publish to the Chrome Web Store
@@ -36,7 +41,7 @@ The toolbar popup also has a box where you can paste any text (cover letters, em
 3. Fill in the listing with the text below. For screenshots, use 1280×800 shots of a highlighted post with the panel open
 4. Privacy tab:
    - Single purpose: "Highlights AI-sounding phrases in text the user is writing."
-   - Permission justification for `storage`: "Remembers whether highlighting is on or off."
+   - Permission justification for `storage`: "Remembers whether highlighting is on or off, and the user's optional writing-style numbers (no post text)."
    - Host access: content scripts on linkedin.com / x.com / twitter.com so it can read the post the user is writing
    - Data usage: tick nothing (no data is collected or transmitted)
 

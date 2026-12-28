@@ -1,0 +1,11 @@
+We launched our Chrome extension on December 6. By Monday, 14 people had installed it.
+
+Fourteen. I'd told my brother to expect a thousand.
+
+I spent that evening refreshing the dashboard, then I did something I should have done in October: I emailed all 14 and asked what they were using it for.
+
+Nine replied. Most of them weren't checking their own posts. They were checking posts from people they worked with, quietly, before saying anything.
+
+I had built a mirror. They were using it as a window.
+
+We're rewriting the onboarding this week. Sometimes the smallest launch tells you the most.
