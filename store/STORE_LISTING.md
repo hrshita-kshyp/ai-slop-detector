@@ -1,6 +1,6 @@
 # Chrome Web Store submission: copy-paste sheet
 
-Upload: `dist/ai-slop-detector.zip` (version 1.3.0)
+Upload: `dist/ai-slop-detector.zip` (version 1.3.1)
 
 ---
 
@@ -13,18 +13,18 @@ AI Slop Detector
 
 **Summary** (comes from the manifest description, 116/132 chars)
 ```
-Highlights the parts of your LinkedIn and X posts that sound like ChatGPT, explains why, and fixes them in one click.
+Highlights the parts of your LinkedIn and X posts that sound like AI, explains why, and fixes them in one click.
 ```
 
 **Description**
 ```
-Wrote a post with ChatGPT's help? People can tell. "In today's fast-paced world", "delve", "it's not just X, it's Y", em dashes everywhere, emoji bullets, "Key takeaways". Readers scroll past.
+Wrote a post with AI's help (ChatGPT, Claude, Gemini, any of them)? People can tell. "In today's fast-paced world", "delve", "it's not just X, it's Y", em dashes everywhere, emoji bullets, "Key takeaways". Readers scroll past.
 
 AI Slop Detector underlines those parts while you write on LinkedIn and X, tells you why each one sounds like AI, and fixes most of them in one click.
 
 WHAT IT DOES
 • Highlights AI-sounding words and patterns live, as you type, in the LinkedIn and X post boxes
-• Shows a 0–100 score and a short verdict ("Few AI tells" → "Smells like ChatGPT")
+• Shows a 0–100 score and a short verdict ("Few AI tells" → "Sounds like AI")
 • Explains each flag in plain English, so you learn what to avoid
 • Fix all: swaps and cuts the obvious tells in one click ("leverage" → "use", "delve into" → "look at", drops "In conclusion,"). Ctrl+Z undoes it
 • Marks vague spots in blue and asks for the detail only you know ("a mentor" → who? "more hours" → how many?), so the post couldn't have been written by anyone

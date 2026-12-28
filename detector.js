@@ -122,7 +122,7 @@
     {
       id: 'emdash',
       label: 'Em dash overload',
-      why: 'One em dash is fine. Several in one post is a classic ChatGPT tell. Use commas, full stops or brackets.',
+      why: 'One em dash is fine. Several in one post is a classic AI tell. Use commas, full stops or brackets.',
       weight: 1.5,
       minCount: 2,
       re: /—|\s--\s/g,
@@ -590,7 +590,7 @@
     if (score < 25) return { label: 'Few AI tells', tone: 'good' };
     if (score < 50) return { label: 'A bit polished', tone: 'warn' };
     if (score < 80) return { label: 'Getting sloppy', tone: 'bad' };
-    return { label: 'Smells like ChatGPT', tone: 'bad' };
+    return { label: 'Sounds like AI', tone: 'bad' };
   }
 
   // ---------------------------------------------------------------------------

@@ -48,7 +48,7 @@ The toolbar popup also has a box where you can paste any text (cover letters, em
 ### Store listing text
 
 **Short description:**
-See which parts of your LinkedIn or X post sound like ChatGPT, as you type. Free, private, runs on your device.
+See which parts of your LinkedIn or X post sound like AI, as you type. Free, private, runs on your device.
 
 **Description:**
 Wrote a post and it feels a little… generated? AI Slop Detector underlines the words and patterns that make writing sound like a chatbot, right inside the LinkedIn and X post editors.

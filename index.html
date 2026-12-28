@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Slop Detector: find the AI slop in your posts</title>
-  <meta name="description" content="Paste your LinkedIn or X post and see which parts sound like ChatGPT, and why. Free, no signup, runs in your browser.">
-  <meta property="og:title" content="Does your post sound like ChatGPT?">
+  <meta name="description" content="Paste your LinkedIn or X post and see which parts sound like AI, and why. Free, no signup, runs in your browser.">
+  <meta property="og:title" content="Does your post sound like AI?">
   <meta property="og:description" content="Paste it in. Every line that reads like a chatbot gets marked, with the reason why. Free, no signup, runs in your browser.">
-  <meta property="og:image" content="https://slop.ranuvo.tech/og.png">
+  <meta property="og:image" content="https://slop.ranuvo.tech/og.png?v=2">
   <meta property="og:url" content="https://slop.ranuvo.tech/">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Does your post sound like ChatGPT?">
+  <meta name="twitter:title" content="Does your post sound like AI?">
   <meta name="twitter:description" content="Paste it in. Every line that reads like a chatbot gets marked, with the reason why. Free, no signup, runs in your browser.">
-  <meta name="twitter:image" content="https://slop.ranuvo.tech/og.png">
+  <meta name="twitter:image" content="https://slop.ranuvo.tech/og.png?v=2">
   <link rel="icon" href="icons/icon32.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -68,7 +68,7 @@
     .bar { display: flex; align-items: center; gap: 14px; padding: 11px 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
     .dots { display: flex; gap: 7px; } .dots i { width: 11px; height: 11px; border-radius: 50%; background: #3a3434; }
     .url { flex: 1; font-size: 12px; color: var(--sand); background: #0f0d0d; padding: 5px 12px; max-width: 320px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-    .win video { display: block; width: 100%; aspect-ratio: 1; background: #0b0b10; }
+    .win video { display: block; width: 100%; aspect-ratio: 4 / 5; background: #0b0b10; }
 
     /* sections */
     section { padding: 90px 0; border-top: 1px solid #1d1a1a; }
@@ -198,7 +198,7 @@
     <div>
       <p class="eyebrow">&gt; Free &middot; no signup &middot; open source</p>
       <h1>Find the<br><span class="red">AI slop</span> in<br>your <span class="sand">posts.</span></h1>
-      <p class="lede">Paste a post. Every line that sounds like ChatGPT gets marked, with the reason why and a one-click fix. The fixes don't use AI, so it still sounds like you.</p>
+      <p class="lede">Paste a post. Every line that sounds like AI gets marked, with the reason why and a one-click fix. The fixes don't use AI, so it still sounds like you.</p>
       <div class="ctas">
         <a class="btn red lg" href="https://chromewebstore.google.com/detail/cmamdmeceljfpbbhieblccfgccchnpog" target="_blank" rel="noopener">Add to Chrome, free</a>
         <a class="btn lg" href="#check">Check my post &darr;</a>
@@ -211,12 +211,12 @@
     </div>
 
     <div class="demo">
-      <div class="note">Watch it catch (and fix) a ChatGPT post
+      <div class="note">Watch it catch (and fix) an AI post
         <svg width="20" height="34" viewBox="0 0 20 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 2 C 7 12, 13 20, 10 31"/><path d="M4 25 L10 32 L16 25"/></svg>
       </div>
       <div class="win">
         <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">linkedin.com/feed &middot; new post</div></div>
-        <video src="demo/ai-slop-detector-demo.mp4?v=3" autoplay muted loop playsinline aria-label="Demo: an AI-written post gets highlighted and scored"></video>
+        <video src="demo/ai-slop-detector-demo.mp4?v=4" autoplay muted loop playsinline aria-label="Demo: an AI-written post gets highlighted and scored"></video>
       </div>
     </div>
   </div></div>
@@ -231,7 +231,7 @@
         <div class="ed-col">
           <div class="ed-bar">
             <span id="wc">draft.txt</span>
-            <div class="acts"><button class="primary" id="example">Load ChatGPT example</button><button id="clear">Clear</button></div>
+            <div class="acts"><button class="primary" id="example">Load AI example</button><button id="clear">Clear</button></div>
           </div>
           <div class="editor">
             <div class="backdrop" id="backdrop" aria-hidden="true"></div>
